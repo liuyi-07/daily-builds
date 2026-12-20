@@ -1,0 +1,12 @@
+{
+  "title": "作品名",
+  "slug": "kebab-slug",
+  "kind": "small",
+  "date": "YYYY-MM-DD",
+  "status": "shipped",
+  "summary": "一句话：为谁解决什么麻烦",
+  "howToUse": "在线地址或本地运行方式",
+  "tags": ["productivity"],
+  "verifiedBy": "写清真实验证方式与结果",
+  "costCny": 0
+}
