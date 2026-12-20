@@ -1,19 +1,19 @@
 {
   "state": "running",
-  "stage": "start",
+  "stage": "research",
   "date": "2026-12-20",
   "kind": "small",
   "theme": "AI 上下文与提示词工具",
-  "message": "开工：AI 上下文与提示词工具，先调研再选题",
+  "message": "调研：长文档投喂工具已有分段器，正在收窄到多轮共读接力",
   "project": null,
   "startedAt": "2026-12-20T18:10:21+08:00",
-  "updatedAt": "2026-12-20T18:10:21+08:00",
+  "updatedAt": "2026-12-20T18:11:03+08:00",
   "budget": {
     "capCny": 3,
-    "spentCny": 0,
-    "remainingCny": 3,
+    "spentCny": 0.039611,
+    "remainingCny": 2.960389,
     "status": "OK",
     "pricingPhase": "offPeak",
-    "checkedAt": "2026-12-20 18:10 +08"
+    "checkedAt": "2026-12-20 18:11 +08"
   }
 }
