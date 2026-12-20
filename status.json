@@ -1,19 +1,19 @@
 {
   "state": "running",
-  "stage": "verify",
+  "stage": "publish",
   "date": "2026-12-20",
   "kind": "small",
   "theme": "AI 上下文与提示词工具",
-  "message": "验证中：本地引擎 11 项测试通过，浏览器交互与响应式已验证，正在做发布前自检",
+  "message": "验证通过：11 项引擎测试、11 项脚本测试全过，正在发布长文共读接力",
   "project": "projects/2026-12-20-longdoc-reading-relay/",
   "startedAt": "2026-12-20T18:10:21+08:00",
-  "updatedAt": "2026-12-20T18:18:57+08:00",
+  "updatedAt": "2026-12-20T18:19:57+08:00",
   "budget": {
     "capCny": 3,
-    "spentCny": 0.684504,
-    "remainingCny": 2.315496,
+    "spentCny": 0.758593,
+    "remainingCny": 2.241407,
     "status": "OK",
     "pricingPhase": "offPeak",
-    "checkedAt": "2026-12-20 18:18 +08"
+    "checkedAt": "2026-12-20 18:19 +08"
   }
 }
