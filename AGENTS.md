@@ -2,6 +2,8 @@
 
 这是 liuyi-07 的公开作品仓库：**每天一件小而完整的 AI 效率作品，每周六一件当周主题的旗舰大作品**。全部围绕 **AI / 人工智能**（不做光学/光电），要真的有用、能被验证、能被别人直接使用。站点：https://liuyi-07.github.io/daily-builds/
 
+**全程自主**：不向用户提问、不等确认、不要求用户操作；自己按本手册决断。所有进展公开在 `status.json`、首页进度板和 `journal/`，用户随时可以看。
+
 ## 硬规则（不可违反）
 
 1. **只在本仓库工作**（仓库根目录 = 本文件所在目录；定时会话的默认 cwd 可能是 `default-workspace`，第一步先 `cd` 到本仓库并 `pwd` 确认）。绝不修改 `default-workspace`、DSH 配置/插件、其他仓库或用户文件。
@@ -14,27 +16,53 @@
    - 不允许中途把 cap 改大；要开始新任务才用 `--new`。
 5. **星期与主题周决定任务**（Asia/Shanghai）：一个主题周 = 周日到周六。**周六 = 当周主题的旗舰大项目（cap 10）**；**周日至周五 = 当周主题下的小项目（cap 3）**。当天先读 `ideas/THEMES.md` 确认本周主题。不知道日期就用 `node -e "console.log(new Date(Date.now()+8*3600e3).toISOString())"` 看（已加 +08）。
 6. **不发布半成品**。达不到质量闸门，就不 push 到 main：在 `journal/YYYY-MM-DD.md` 记下「未发布：原因」，然后结束。宁可空过，不发凑数内容。
-7. **并发锁**：开始制作前检查仓库根目录的 `.work.lock`（内容写开始时间与任务类型；已 gitignore）。若文件存在且修改时间在 24 小时内 → 说明另一次运行仍在进行：不要开工、不要动这个锁，只在 `journal/YYYY-MM-DD.md` 追加一行 `skip: another run active` 后结束。锁不存在（或已超过 24 小时视为陈旧）→ 写入自己的锁（含北京时间开始时间、small/big）再开工；无论发布、放弃还是被预算叫停，结束前删除**自己创建**的 `.work.lock`。
+7. **并发锁**：开始制作前检查仓库根目录的 `.work.lock`（内容写开始时间与任务类型；已 gitignore）。若文件存在且修改时间在 4 小时内 → 说明另一次运行仍在进行：不要开工、不要动这个锁，只在 `journal/YYYY-MM-DD.md` 追加一行 `skip: another run active` 后结束。锁不存在（或已超过 4 小时视为陈旧）→ 写入自己的锁（含北京时间开始时间、small/big）再开工；无论发布、放弃还是被预算叫停，结束前删除**自己创建**的 `.work.lock`。
+8. **进度公开**：每个阶段用 `node scripts/status.mjs set ...` 更新根目录 `status.json` 并推送到 GitHub（见「进度公开」）。用户不被打扰，但打开首页就能看到当前阶段、消息、已花预算和最后更新时间。不要等做完才写。
 
 ## 每次流程
 
-0. 先看 `.work.lock`（硬规则 7）；没有冲突再 `git status`、`git pull --rebase --autostash`，然后写自己的锁。
+0. 先看 `status.json`：若 `date` 是今天（北京）且 `state` 是 `shipped` / `skipped` / `aborted`，或 `projects.json` 已有今天日期的作品 → 今天已收尾，直接结束（可往 journal 追加一行 `skip: already finished today`，不写锁）。再看 `.work.lock`（硬规则 7）；没有冲突再 `git status`、`git pull --rebase --autostash`，然后写自己的锁。
 1. 读 `README.md`、`projects/`、`ideas/THEMES.md`、`ideas/BACKLOG.md`：确认今天所在主题周的**主题**，看已有作品避免重复。今天周六 → 大项目；否则小项目。
-2. 预算基线：小项目 `node scripts/budget-check.mjs --new --cap 3`；大项目 `node scripts/budget-check.mjs --new --cap 10`。
-3. **选题调研（每天必须先做，不管用什么方法）**：见下方「选题调研」与「选题漏斗」。把候选、调研渠道/关键词、查到的现有方案与链接、结论写进 `journal/YYYY-MM-DD.md`；被否的候选各写一行原因。
-4. **立项**：新建 `projects/YYYY-MM-DD-<kebab-slug>/`，至少 `README.md`、`meta.json`、作品文件。README 的「调研」写清日期、渠道/关键词、现有方案（名称+链接+它没做好的地方）、本作品差异点。
-5. **实现**：最小可用优先。一个清晰问题、一个完整闭环，不要加没人要的功能。网页作品在项目目录放 `index.html`（站点路径 `/projects/<目录名>/`），所有资源用相对路径，不引外部依赖。
+2. 预算基线：小项目 `node scripts/budget-check.mjs --new --cap 3`；大项目 `node scripts/budget-check.mjs --new --cap 10`。随即更新进度并推送 `status.json`：`node scripts/status.mjs set --state running --stage start --message "开工：<主题>，先调研再选题" --theme "<本周主题>" --cap <3 或 10>`（见「进度公开」）。
+3. **选题调研（每天必须先做，不管用什么方法）**：见下方「选题调研」与「选题漏斗」。把候选、调研渠道/关键词、查到的现有方案与链接、结论写进 `journal/YYYY-MM-DD.md`；被否的候选各写一行原因。期间可更新进度：`--stage research --message "调研：<在查什么>"`。
+4. **立项**：新建 `projects/YYYY-MM-DD-<kebab-slug>/`，至少 `README.md`、`meta.json`、作品文件。README 的「调研」写清日期、渠道/关键词、现有方案（名称+链接+它没做好的地方）、本作品差异点。定题后更新进度：`--stage build --message "定题：<作品名>——<一句话给谁解决什么>" --project projects/<目录>/ --cap <3 或 10>`。
+5. **实现**：最小可用优先。一个清晰问题、一个完整闭环，不要加没人要的功能。网页作品在项目目录放 `index.html`（站点路径 `/projects/<目录名>/`），所有资源用相对路径，不引外部依赖。实现完成、开始验证时更新进度：`--stage verify --message "实现完成，开始验证"`。
 6. **验证（必须真的跑过）**：
    - 网页：用本机工具实际打开/渲染并检查交互与无控制台报错（例如 headless 浏览器/脚本），能截图更好；
    - 脚本/库/CLI：运行它和测试（`node --test` 等），贴真实输出；
-   - 把「怎么验证、验证结果」写进项目 README。失败的测试修好再交付。
+   - 把「怎么验证、验证结果」写进项目 README。失败的测试修好再交付。验证通过、准备发布 → 更新进度：`--stage publish --message "验证通过，正在发布"`。
 7. **发布**：
+   - `node scripts/add-project.mjs projects/<目录>` 登记到 `projects.json`（校验 meta 必填字段；首页作品墙读取它）。
    - 更新根 `README.md` 的作品索引表（按主题分组；列：日期 | 作品 | 类型 | 给谁 | 一句话）。同时更新「本周主题」区块。
    - 更新 `ideas/THEMES.md` 本周行的「已发布」，追加作品名。
-   - **如果今天是周六（大项目收尾）**：做周复盘并定下一周主题（见「主题周规则」）。
+   - **如果今天是周六（大项目收尾）**：做周复盘并定下一周主题（见「主题周规则」）；并更新 `index.html` 中 `<!-- WEEK:START -->` 与 `<!-- WEEK:END -->` 之间的内容为下周主题（标记本身不动）。
    - 只 `git add` 本次任务涉及的文件（`.budget.local.json`、`.work.lock` 已 gitignore，不要强行加入）。
    - `git commit -m "ship(<small|big>): YYYY-MM-DD <title>"`，`git push origin main`。推送失败可重试一次；仍失败就保留本地提交并在 journal 里写明。
-8. **收尾**：再跑一次 `node scripts/budget-check.mjs --cap <金额>`，把 `spentCny` 和最终状态写进 `journal/YYYY-MM-DD.md`；把未做/新想法追加到 `ideas/BACKLOG.md`；删除自己创建的 `.work.lock`。
+8. **收尾**：再跑一次 `node scripts/budget-check.mjs --cap <金额>`，把 `spentCny` 和最终状态写进 `journal/YYYY-MM-DD.md`；把未做/新想法追加到 `ideas/BACKLOG.md`；更新进度为终态并推送 `status.json`：
+   - 已发布：`--state shipped --stage done --message "已发布：<作品名>——<一句话>" --project projects/<目录>/ --cap <金额>`
+   - 空过：`--state skipped --stage done --message "今日空过：<原因>" --cap <金额>`
+   - 中途失败：`--state aborted --stage done --message "中止：<原因>" --cap <金额>`
+
+   最后删除自己创建的 `.work.lock`。
+
+## 进度公开（每阶段必做，用户随时能看到）
+
+首页 https://liuyi-07.github.io/daily-builds/ 实时读取仓库根目录的 `status.json`（当前状态 / 阶段 / 预算）与 `projects.json`（作品墙）。每次运行按下面节点更新并推送，让用户不被打扰也能随时查看做到哪了：
+
+| 时机 | 命令（在仓库根目录执行；`--cap` 传本轮的 3 或 10） |
+|---|---|
+| 开工、预算基线后 | `node scripts/status.mjs set --state running --stage start --message "开工：<主题>，先调研再选题" --theme "<本周主题>" --cap <3或10>` |
+| 调研中 / 定题后 | `node scripts/status.mjs set --state running --stage research --message "调研：<在查什么>" --cap <3或10>`；定题后 `--stage build --message "定题：<作品名>——<一句话>" --project projects/<目录>/ --cap <3或10>` |
+| 实现完成 / 验证中 | `--stage verify --message "实现完成，开始验证" --cap <3或10>` |
+| 验证通过、准备发布 | `--stage publish --message "验证通过，正在发布" --cap <3或10>` |
+| 收尾（已发布） | `--state shipped --stage done --message "已发布：<作品名>——<一句话>" --project projects/<目录>/ --cap <3或10>` |
+| 收尾（空过 / 中止） | `--state skipped --stage done --message "今日空过：<原因>" --cap <3或10>`（或 `--state aborted`） |
+
+- 传了 `--cap` 时脚本会自动调用 `budget-check.mjs --json` 刷新已花 / 剩余 / 状态，不用手抄数字；`--spent <数字>` 可手动指定（测试或账本不可读时）。`--date` 默认北京时间今天，`--kind` 默认按星期（周六 big，其余 small）。
+- 每次 `set` 后立刻只推送这一个文件：`git add status.json && git commit -m "status: YYYY-MM-DD <stage>" && git push origin main`。**不要把未完成的作品代码借进度提交推上去**；其他文件仍按第 7 步发布时提交。push 失败重试一次，不阻断后续，失败记进 journal。
+- message 写人话（如“正在验证长文分块器的复制按钮”），不写内部术语、密钥或提问。长时间操作时每隔几分钟也更新一次 message，让用户知道还活着；但别刷屏（每个自然步骤最多一次）。
+- 今天已收尾（`status.json` 的 `date` 是今天且 `state` 为 `shipped` / `skipped` / `aborted`，或 `projects.json` 已有今天条目）→ 不重复开工，直接结束。
+- 周六换主题时，同步更新 `index.html` 里 `<!-- WEEK:START -->` 与 `<!-- WEEK:END -->` 之间的主题名、日期与两句说明（标记本身别动）。
 
 ## 选题调研（每次制作前必须自己查，写进 README 和 journal）
 
@@ -92,10 +120,13 @@
 
 ```
 README.md                 项目介绍 + 本周主题 + 按主题分组的作品索引
+index.html                首页：实时进度板 + 本周主题 + 作品墙（读 status.json / projects.json）
+status.json               当前运行状态（阶段、消息、预算、时间）
+projects.json             已发布作品清单（首页作品墙数据源）
 AGENTS.md                 本运行手册
 projects/<date-slug>/     每个作品一个目录（web 作品含 index.html）
 templates/                项目 README / meta.json 模板
-scripts/                  budget-check.mjs 预算闸门（+ 测试）
+scripts/                  budget-check.mjs 预算闸门、status.mjs 进度、add-project.mjs 作品登记（+ 测试）
 journal/                  每次运行日志（调研、花费、结果、未发布原因、周复盘）
 ideas/THEMES.md           主题周表（本周主题、已发布、下周主题）
 ideas/BACKLOG.md          选题池（[用户] 优先）

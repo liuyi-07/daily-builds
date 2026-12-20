@@ -2,7 +2,8 @@
 
 每天一件小而完整的 **AI 效率作品**；每周六一件当周主题的旗舰大作品。全部公开发布并归档在本仓库，网页作品直接在线可打开。只做 AI / 人工智能方向，不做光学。
 
-- 在线站点（GitHub Pages）：https://liuyi-07.github.io/daily-builds/
+- 在线站点 / 实时进度板（GitHub Pages）：https://liuyi-07.github.io/daily-builds/
+- 随时看进度：打开首页即可——进度板每 30 秒自动读取仓库里的 [status.json](status.json)，显示此刻的阶段、一句人话进度、今日预算和距下一次开工的倒计时；下面是本周主题、周节奏和作品墙（数据来自 [projects.json](projects.json)）。
 - 排程：每天 18:10（北京时间）自动开工，周六为大项目（预算 ¥10），其余日子为小项目（预算 ¥3）；开工前先调研，过质量闸门才发布。
 - 运行规则与质量闸门：[AGENTS.md](AGENTS.md)
 - 费用口径：本机 `dsh-cost-meter` 账本；`scripts/budget-check.mjs` 以全机累计费用差额为本轮花费（含子代理，偏保守）。
@@ -25,7 +26,10 @@
 
 - `projects/` — 每个作品一个目录，网页作品入口为 `projects/<目录>/index.html`（在线地址 `https://liuyi-07.github.io/daily-builds/projects/<目录>/`）
 - `templates/` — 项目 README 与 `meta.json` 模板
-- `scripts/` — `budget-check.mjs` 费用闸门及其测试
+- `index.html` — 首页：实时进度板 + 本周主题（`<!-- WEEK:START -->` 到 `<!-- WEEK:END -->` 之间每周六更新）+ 作品墙
+- `status.json` — 当前状态（idle / running / shipped / skipped / aborted）、阶段、一条进度消息、预算；每次阶段变化由 `scripts/status.mjs` 写入并单独提交推送
+- `projects.json` — 已发布作品索引，由 `scripts/add-project.mjs` 从各作品的 `meta.json` 登记生成
+- `scripts/` — `budget-check.mjs` 费用闸门、`status.mjs` 进度写入、`add-project.mjs` 作品登记、`check-site.mjs` 首页自检及测试
 - `journal/` — 每次运行的日志、调研与被否原因、周复盘
 - `ideas/THEMES.md` — 主题周表（本周主题、已发布、下周主题）
 - `ideas/BACKLOG.md` — 选题池（`[用户]` 条目优先）
@@ -37,6 +41,10 @@
 ```bash
 node scripts/budget-check.mjs --new --cap 3   # 开始一轮预算
 node scripts/budget-check.mjs --cap 3         # 随时查看已用/剩余与当前计价时段
+node scripts/status.mjs set --state running --stage research --message "调研中：长文分块器" --cap 3   # 写进度
+node scripts/add-project.mjs projects/<日期-名称>   # 发布作品后登记进作品墙
+node --test scripts/                               # 全部脚本测试
+node scripts/check-site.mjs                        # 首页与数据文件自检
 ```
 
 ## License

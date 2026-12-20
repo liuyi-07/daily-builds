@@ -1,0 +1,610 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>daily-builds — 每天，给用 AI 的人做一件顺手的小工具</title>
+<meta name="description" content="一个每天自动运转的小工坊：自己调研、自己动手、自己验证，过线才发布。这里随时能看到它此刻做到哪了，以及已经发布的全部作品。">
+<meta name="color-scheme" content="light">
+<meta property="og:title" content="daily-builds — 每天给用 AI 的人做一件小工具">
+<meta property="og:description" content="实时进度板 + 每日作品墙。周一到周五小件，周六旗舰。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://liuyi-07.github.io/daily-builds/">
+<style>
+:root{
+  --paper:#eef1e8; --paper-2:#f8f9f3; --ink:#13231f; --muted:#5b6d66;
+  --board:#12352f; --board-2:#1c473f; --board-ink:#f4efdc; --board-muted:#a9c3b8;
+  --signal:#ffb224; --mint:#8ad3ae; --danger:#ff7a59;
+  --line:rgba(19,35,31,.16); --line-strong:rgba(19,35,31,.32);
+  --maxw:1080px;
+  --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC","Source Han Sans SC",system-ui,sans-serif;
+  --serif:"Songti SC","STSong","Noto Serif SC","Source Han Serif SC","SimSun",serif;
+  --num:"Bahnschrift","DIN Alternate","Avenir Next Condensed","Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);line-height:1.6;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+  background-image:linear-gradient(rgba(19,35,31,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(19,35,31,.05) 1px,transparent 1px);
+  background-size:32px 32px;background-position:center top;
+}
+a{color:inherit}
+.skip{position:absolute;left:-9999px;top:0;background:var(--ink);color:var(--paper-2);padding:8px 14px;z-index:10}
+.skip:focus{left:12px;top:12px}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:6px}
+.board :focus-visible{outline-color:var(--board-ink)}
+
+.top{max-width:var(--maxw);margin:0 auto;padding:22px 24px;display:flex;align-items:center;justify-content:space-between;gap:14px 24px;flex-wrap:wrap}
+.brand{display:inline-flex;align-items:center;gap:10px;font-family:var(--num);font-weight:700;font-size:20px;letter-spacing:.02em;text-decoration:none}
+.brand-mark{width:22px;height:22px;border-radius:6px;background:var(--ink);position:relative;flex:0 0 auto}
+.brand-mark::after{content:"";position:absolute;right:3px;bottom:3px;width:8px;height:8px;border-radius:50%;background:var(--signal)}
+.top nav{display:flex;gap:4px;flex-wrap:wrap}
+.top nav a{font-size:13.5px;text-decoration:none;padding:6px 11px;border-radius:999px;border:1px solid transparent}
+.top nav a:hover{background:var(--paper-2);border-color:var(--line)}
+
+main{max-width:var(--maxw);margin:0 auto;padding:0 24px 8px}
+
+.hero{padding:40px 0 34px}
+.hero-kicker{display:inline-flex;align-items:center;gap:9px;margin:0 0 16px;font-size:13px;letter-spacing:.08em;color:var(--muted)}
+.k-knob{width:9px;height:9px;border-radius:50%;background:var(--signal);box-shadow:0 0 0 3px rgba(255,178,36,.25)}
+.hero h1{font-family:var(--serif);font-weight:700;font-size:clamp(34px,6vw,64px);line-height:1.18;letter-spacing:-.01em;margin:0 0 22px;text-wrap:balance}
+.hero-em{background:linear-gradient(transparent 60%,rgba(255,178,36,.55) 60%,rgba(255,178,36,.55) 92%,transparent 92%);padding:0 2px}
+.hero-sub{max-width:56ch;font-size:16.5px;color:var(--muted);margin:0}
+
+.board{
+  position:relative;overflow:hidden;background:var(--board);color:var(--board-ink);border-radius:26px;padding:26px 28px 18px;
+  box-shadow:0 1px 0 rgba(255,255,255,.07) inset,0 22px 44px -28px rgba(10,40,35,.6);
+  background-image:radial-gradient(560px 220px at 96% -30%,rgba(255,178,36,.2),transparent 70%);
+}
+.board-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;font-size:12.5px;color:var(--board-muted)}
+.board-id{display:inline-flex;align-items:center;gap:9px;font-weight:600;letter-spacing:.08em}
+.lamp{width:10px;height:10px;border-radius:50%;background:#5a7a70;box-shadow:0 0 0 3px rgba(244,239,220,.08);flex:0 0 auto}
+.board[data-state="running"] .lamp{background:var(--signal);animation:pulse 1.8s ease-in-out infinite}
+.board[data-state="running"][data-stale="true"] .lamp{background:var(--danger);animation:none}
+.board[data-state="shipped"] .lamp{background:var(--mint)}
+.board[data-state="skipped"] .lamp,.board[data-state="aborted"] .lamp,.board[data-state="error"] .lamp{background:var(--danger)}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 3px rgba(255,178,36,.18)}50%{box-shadow:0 0 0 8px rgba(255,178,36,.03)}}
+
+.board-main{display:flex;justify-content:space-between;align-items:flex-end;gap:18px 28px;flex-wrap:wrap;margin:10px 0 24px}
+.board-now{flex:1 1 420px;min-width:0}
+.board-state{font-family:var(--serif);font-size:clamp(30px,4.7vw,54px);line-height:1.12;font-weight:700;margin:0 0 10px;color:var(--board-ink);letter-spacing:.01em}
+.board-msg{margin:0;font-size:16px;color:#dfe9e2;max-width:52ch}
+.board-note{margin:8px 0 0;font-size:13px;color:var(--signal)}
+.board-next{display:flex;flex-direction:column;align-items:flex-end;gap:2px;text-align:right}
+.next-label{font-size:12px;letter-spacing:.08em;color:var(--board-muted)}
+.next-count{font-family:var(--num);font-size:clamp(30px,4vw,46px);font-weight:700;line-height:1.12;letter-spacing:.04em;color:var(--signal);font-variant-numeric:tabular-nums}
+.next-at{font-size:12px;color:var(--board-muted)}
+
+.stages{list-style:none;margin:0 0 22px;padding:0;display:grid;grid-template-columns:repeat(6,1fr);position:relative}
+.stages::before{content:"";position:absolute;left:8.333%;right:8.333%;top:9px;height:2px;background:rgba(244,239,220,.15)}
+.stages li{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;font-size:12.5px;color:var(--board-muted)}
+.stages i{display:block;width:20px;height:20px;border-radius:50%;border:2px solid rgba(244,239,220,.34);background:var(--board);transition:background .25s,border-color .25s}
+.stages li.done{color:#dfe9e2}
+.stages li.done i{background:var(--mint);border-color:var(--mint)}
+.stages li.now{color:var(--board-ink);font-weight:700}
+.stages li.now i{background:var(--signal);border-color:var(--signal);box-shadow:0 0 0 5px rgba(255,178,36,.22)}
+
+.board-bottom{display:flex;justify-content:space-between;align-items:center;gap:12px 18px;flex-wrap:wrap;border-top:1px solid rgba(244,239,220,.14);padding-top:15px}
+.budget{display:flex;align-items:center;gap:10px;flex:1 1 300px;min-width:0;font-size:12.5px;color:var(--board-muted)}
+.budget-label{white-space:nowrap}
+.budget-track{flex:1 1 90px;min-width:70px;max-width:220px;height:6px;border-radius:99px;background:rgba(244,239,220,.14);overflow:hidden}
+.budget-fill{height:100%;width:0;border-radius:99px;background:var(--mint);transition:width .5s ease,background .3s}
+.budget[data-status="LOW"] .budget-fill{background:var(--signal)}
+.budget[data-status="STOP"] .budget-fill{background:var(--danger)}
+.budget-text{color:var(--board-ink);font-variant-numeric:tabular-nums}
+.kind{display:none;font-size:12px;padding:4px 11px;border-radius:999px;border:1px solid rgba(244,239,220,.28);white-space:nowrap}
+.kind.show{display:inline-block}
+.kind[data-kind="big"]{background:var(--signal);color:#1d2a26;border-color:var(--signal);font-weight:700}
+.board-foot-note{margin:14px 0 0;font-size:11.5px;color:rgba(244,239,220,.55)}
+.board-foot-note a{color:rgba(244,239,220,.8);text-underline-offset:2px}
+
+.week{margin-top:56px;padding-top:30px;border-top:1px solid var(--line-strong);display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:24px 48px;align-items:start}
+.week-kicker{margin:0 0 10px;font-size:13px;letter-spacing:.06em;color:var(--muted)}
+.week-kicker span{font-family:var(--num);letter-spacing:.03em}
+.week-title{font-family:var(--serif);font-size:clamp(26px,3.4vw,38px);line-height:1.25;margin:0 0 12px;font-weight:700;text-wrap:balance}
+.week-desc{margin:0;font-size:15px;color:var(--muted);max-width:52ch}
+.weekstrip{list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.ws{display:flex;flex-direction:column;align-items:center;gap:1px;padding:10px 4px 9px;border-radius:12px;border:1px solid var(--line-strong);background:var(--paper-2);min-width:0}
+.ws-day{font-size:11.5px;color:var(--muted);white-space:nowrap}
+.ws-date{font-family:var(--num);font-size:15px;font-weight:700;letter-spacing:.01em;font-variant-numeric:tabular-nums}
+.ws-mark{font-size:11px;line-height:17px;height:17px;color:var(--muted);white-space:nowrap}
+.ws.done{background:var(--ink);border-color:var(--ink);color:var(--paper-2)}
+.ws.done .ws-day{color:#b8c7c0}
+.ws.done .ws-mark{color:var(--signal);font-weight:700}
+.ws.today{box-shadow:0 0 0 2px var(--signal)}
+.ws-sat .ws-mark{color:#8a5a00}
+.ws-sat.done .ws-mark{color:var(--signal)}
+
+.works{margin-top:56px}
+.works-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:18px}
+.works-title{font-family:var(--serif);font-size:clamp(26px,3.4vw,38px);margin:0;font-weight:700}
+.works-count{font-size:13px;color:var(--muted)}
+.group-title{font-family:var(--serif);font-size:19px;font-weight:700;margin:28px 0 12px;display:flex;align-items:center;gap:10px}
+.group-title:first-child{margin-top:0}
+.group-title::before{content:"";width:14px;height:3px;border-radius:2px;background:var(--signal);flex:0 0 auto}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:20px}
+.card{background:var(--paper-2);border:1px solid var(--line-strong);border-radius:16px;padding:20px 20px 16px;display:flex;flex-direction:column;gap:10px;box-shadow:4px 4px 0 rgba(19,35,31,.08);transition:transform .18s ease,box-shadow .18s ease;min-width:0}
+.card:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 rgba(19,35,31,.1)}
+.card[data-kind="big"]{border-color:var(--ink);box-shadow:4px 4px 0 var(--signal)}
+.card[data-kind="big"]:hover{box-shadow:6px 6px 0 var(--signal)}
+.card-top{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;color:var(--muted)}
+.card-top time{font-family:var(--num);letter-spacing:.04em}
+.card-kind{padding:2px 9px;border-radius:999px;border:1px solid var(--line-strong);white-space:nowrap}
+.card[data-kind="big"] .card-kind{background:var(--signal);border-color:var(--signal);color:#1d2a26;font-weight:700}
+.card-title{font-family:var(--serif);font-size:23px;line-height:1.28;margin:0;font-weight:700;overflow-wrap:anywhere}
+.card-audience{margin:0;font-size:13px;color:var(--muted)}
+.card-summary{margin:0;font-size:14.5px;line-height:1.68;overflow-wrap:anywhere}
+.card-ba{margin:4px 0 0;display:flex;flex-direction:column;gap:5px;font-size:13px}
+.card-ba div{display:grid;grid-template-columns:38px minmax(0,1fr);gap:8px}
+.card-ba dt{color:var(--muted);font-weight:600}
+.card-ba dd{margin:0;overflow-wrap:anywhere}
+.card-foot{margin-top:auto;padding-top:12px;display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px dashed var(--line);font-size:13.5px}
+.card-open{font-weight:700;text-decoration:none;border-bottom:2px solid var(--signal);padding-bottom:1px}
+.card-open:hover{border-bottom-color:var(--ink)}
+.card-repo{color:var(--muted);text-decoration:none}
+.card-repo:hover{text-decoration:underline;text-underline-offset:3px}
+
+.empty{margin-top:4px;border:1.5px dashed var(--line-strong);border-radius:18px;padding:36px 28px;background:rgba(248,249,243,.65);display:flex;flex-direction:column;gap:6px}
+.empty strong{font-family:var(--serif);font-size:23px;font-weight:700;line-height:1.3}
+.empty p{margin:0}
+.empty-sub{color:var(--muted);font-size:14px;max-width:52ch}
+
+.foot{margin-top:64px;border-top:1px solid var(--line-strong);background:rgba(19,35,31,.04)}
+.foot-in{max-width:var(--maxw);margin:0 auto;padding:36px 24px 46px;display:grid;grid-template-columns:1.15fr .85fr;gap:28px 48px}
+.foot-k{display:block;font-family:var(--serif);font-size:21px;font-weight:700;margin-bottom:8px}
+.foot ol{margin:0;padding-left:20px;font-size:14px;line-height:1.95;color:var(--muted)}
+.foot-meta{font-size:13.5px;color:var(--muted)}
+.foot-meta a{display:inline-block;margin:0 14px 8px 0;text-underline-offset:3px}
+.foot-meta p{margin:10px 0 0;font-size:12.5px}
+
+@media (max-width:820px){
+  .week{grid-template-columns:1fr}
+  .foot-in{grid-template-columns:1fr}
+  .board-main{align-items:flex-start}
+  .board-next{align-items:flex-start;text-align:left}
+}
+@media (max-width:560px){
+  .top{padding:16px 16px 6px}
+  main{padding:0 16px 8px}
+  .hero{padding:26px 0 26px}
+  .board{padding:20px 18px 16px;border-radius:20px}
+  .stages li{font-size:11px}
+  .stages li span{white-space:nowrap}
+  .budget{flex-wrap:wrap}
+  .ws{padding:9px 2px 8px;border-radius:10px}
+  .ws-day{font-size:10.5px}
+  .ws-date{font-size:13.5px}
+  .ws-mark{font-size:10px}
+  .gallery{grid-template-columns:1fr}
+  .foot-in{padding:28px 16px 36px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#works">跳到作品墙</a>
+
+<header class="top">
+  <a class="brand" href="./" aria-label="daily-builds 首页"><span class="brand-mark" aria-hidden="true"></span>daily-builds</a>
+  <nav aria-label="站内与仓库链接">
+    <a href="https://github.com/liuyi-07/daily-builds" rel="noopener">GitHub 仓库</a>
+    <a href="https://github.com/liuyi-07/daily-builds/blob/main/AGENTS.md" rel="noopener">运行规则</a>
+    <a href="https://github.com/liuyi-07/daily-builds/tree/main/journal" rel="noopener">运行日志</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero" aria-label="这是什么">
+    <p class="hero-kicker"><span class="k-knob" aria-hidden="true"></span>一个每天自己运转的小工坊</p>
+    <h1>每天，给用 AI 的人<br>做一件<span class="hero-em">顺手的小工具</span>。</h1>
+    <p class="hero-sub">它自己调研选题、自己动手、自己验证，过线才发布。周一到周五是小件，周六做这一周的旗舰。全程公开，你随时可以看它此刻做到哪了。</p>
+  </section>
+
+  <section class="board" id="board" data-state="idle" aria-label="实时进度板">
+    <div class="board-top">
+      <span class="board-id"><span class="lamp" aria-hidden="true"></span>此刻的进度</span>
+      <span class="board-updated" id="updated">正在读取…</span>
+    </div>
+    <div class="board-main">
+      <div class="board-now">
+        <h2 class="board-state" id="state-title">正在读取进度</h2>
+        <p class="board-msg" id="state-message">马上就好。</p>
+        <p class="board-note" id="state-note" hidden></p>
+      </div>
+      <div class="board-next">
+        <span class="next-label">下一次自动开工</span>
+        <span class="next-count" id="countdown" role="timer" aria-label="距下一次开工">--:--:--</span>
+        <span class="next-at" id="next-at">每天 18:10（北京时间）</span>
+      </div>
+    </div>
+    <ol class="stages" id="stages" aria-label="今天的阶段">
+      <li data-stage="start"><i aria-hidden="true"></i><span>开工</span></li>
+      <li data-stage="research"><i aria-hidden="true"></i><span>调研</span></li>
+      <li data-stage="build"><i aria-hidden="true"></i><span>实现</span></li>
+      <li data-stage="verify"><i aria-hidden="true"></i><span>验证</span></li>
+      <li data-stage="publish"><i aria-hidden="true"></i><span>发布</span></li>
+      <li data-stage="done"><i aria-hidden="true"></i><span>完成</span></li>
+    </ol>
+    <div class="board-bottom">
+      <div class="budget" id="budget">
+        <span class="budget-label">今日预算</span>
+        <div class="budget-track" aria-hidden="true"><div class="budget-fill" id="budget-fill"></div></div>
+        <span class="budget-text" id="budget-text">尚未开工</span>
+      </div>
+      <span class="kind" id="kind"></span>
+    </div>
+    <p class="board-foot-note">数据读自仓库里的 <a href="https://github.com/liuyi-07/daily-builds/blob/main/status.json" rel="noopener">status.json</a> · 页面每 30 秒自动检查一次 · <span id="source">每 30 秒自动检查最新进度</span></p>
+  </section>
+
+  <section class="week" aria-labelledby="week-theme-title">
+    <div class="week-copy">
+      <p class="week-kicker">本周主题 <span id="week-range">—</span></p>
+<!-- WEEK:START -->
+      <h2 class="week-title" id="week-theme-title">AI 上下文与提示词工具</h2>
+      <p class="week-desc">把要交给 AI 的材料整理好、把要它做的事说清楚：长文分块、去噪清洗、上下文预算、提示词模板与复用。周六，把这些零件串成一个旗舰。</p>
+<!-- WEEK:END -->
+    </div>
+    <ol class="weekstrip" id="weekstrip" aria-label="本周发布节奏"></ol>
+  </section>
+
+  <section class="works" id="works" aria-labelledby="works-title">
+    <div class="works-head">
+      <h2 class="works-title" id="works-title">作品墙</h2>
+      <span class="works-count" id="works-count"></span>
+    </div>
+    <div id="gallery">
+      <div class="empty" id="empty">
+        <p><strong>作品墙还空着。</strong></p>
+        <p>今晚 18:10，第一件作品会出现在这里。</p>
+        <p class="empty-sub">它是什么、给谁用，会先经过调研和真实运行里的验证，过线才发布。</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="foot-in">
+    <div>
+      <span class="foot-k">它怎么运转</span>
+      <ol>
+        <li>每天 18:10（北京时间）自己开工，先确认本周主题和今天的预算上限。</li>
+        <li>列候选、查现有方案和真实页面，只留一个值得做的；没有就空过。</li>
+        <li>动手做完，真实验证过才发布；每个阶段都把进度写进上面的板子。</li>
+        <li>周一到周五是小件；周六做本周旗舰，复盘并定下周主题。</li>
+      </ol>
+    </div>
+    <div class="foot-meta">
+      <a href="https://github.com/liuyi-07/daily-builds" rel="noopener">GitHub 仓库</a>
+      <a href="https://github.com/liuyi-07/daily-builds/blob/main/AGENTS.md" rel="noopener">运行规则</a>
+      <a href="https://github.com/liuyi-07/daily-builds/tree/main/journal" rel="noopener">运行日志</a>
+      <a href="https://github.com/liuyi-07/daily-builds/blob/main/ideas/BACKLOG.md" rel="noopener">想法池</a>
+      <p>© daily-builds · MIT 许可 · 由 daily-builds 自己维护</p>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+  var STAGES = ['start', 'research', 'build', 'verify', 'publish', 'done'];
+  var STAGE_TITLES = {
+    start: '正在开工',
+    research: '正在调研选题',
+    build: '正在动手实现',
+    verify: '正在真实验证',
+    publish: '正在发布',
+    done: '正在收尾',
+  };
+  var RAW = 'https://raw.githubusercontent.com/liuyi-07/daily-builds/main/';
+  var REFRESH_MS = 30000;
+  var STALE_MIN = 15;
+  var lastGood = { status: null, projects: [] };
+  var usedRaw = false;
+  var usedPages = false;
+
+  function $(id) { return document.getElementById(id); }
+  function shiftBj(d) { return new Date(d.getTime() + 8 * 3600 * 1000); }
+  function bjDateStr(d) { return shiftBj(d).toISOString().slice(0, 10); }
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined && text !== null) e.textContent = text;
+    return e;
+  }
+  function safeUrl(u, allowRelative) {
+    if (typeof u !== 'string') return '#';
+    if (allowRelative && /^projects\/[A-Za-z0-9._\-\/]+$/.test(u)) return u;
+    if (/^https:\/\/github\.com\/liuyi-07\/daily-builds\//.test(u)) return u;
+    return '#';
+  }
+
+  function fetchJSON(name) {
+    var urls = [name + '?t=' + Date.now(), RAW + name + '?t=' + Date.now()];
+    var jobs = urls.map(function (u, i) {
+      var ctl = new AbortController();
+      var timer = setTimeout(function () { ctl.abort(); }, 3500);
+      return fetch(u, { cache: 'no-store', signal: ctl.signal })
+        .then(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json();
+        })
+        .then(function (j) {
+          return { j: j, from: i === 0 ? 'pages' : 'raw', at: Date.parse(j && j.updatedAt) || 0 };
+        })
+        .finally(function () { clearTimeout(timer); });
+    });
+    return Promise.allSettled(jobs).then(function (settled) {
+      var ok = [];
+      settled.forEach(function (s) { if (s.status === 'fulfilled') ok.push(s.value); });
+      if (!ok.length) throw new Error('no data source');
+      ok.sort(function (a, b) { return b.at - a.at; });
+      if (ok[0].from === 'raw') usedRaw = true; else usedPages = true;
+      return ok[0].j;
+    });
+  }
+
+  function fmtAgo(iso) {
+    var t = Date.parse(iso);
+    if (!isFinite(t)) return '时间未知';
+    var diff = Date.now() - t;
+    if (diff < 0) return '刚刚';
+    var m = Math.floor(diff / 60000);
+    if (m < 1) return '刚刚';
+    if (m < 60) return m + ' 分钟前';
+    var h = Math.floor(m / 60);
+    if (h < 24) return h + ' 小时 ' + (m % 60) + ' 分钟前';
+    return Math.floor(h / 24) + ' 天前';
+  }
+  function hhmm(iso) {
+    var t = Date.parse(iso);
+    if (!isFinite(t)) return '';
+    return shiftBj(new Date(t)).toISOString().slice(11, 16);
+  }
+
+  // 每天北京时间 18:10 = UTC 10:10 开工；到点后倒计时顺延到次日
+  function nextRunMs(nowMs) {
+    var b = shiftBj(new Date(nowMs));
+    var cand = Date.UTC(b.getUTCFullYear(), b.getUTCMonth(), b.getUTCDate(), 10, 10, 0);
+    if (cand <= nowMs) cand += 86400000;
+    return cand;
+  }
+  function tick() {
+    var now = new Date();
+    var target = nextRunMs(now.getTime());
+    var s = Math.max(0, Math.floor((target - now.getTime()) / 1000));
+    var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+    $('countdown').textContent = [h, m, sec].map(function (v) { return String(v).padStart(2, '0'); }).join(':');
+    var sameDay = bjDateStr(new Date(target)) === bjDateStr(now);
+    $('next-at').textContent = (sameDay ? '今天' : '明天') + ' 18:10（北京时间）· 每天定时';
+  }
+
+  function renderStatus(s) {
+    if (!s || typeof s !== 'object') return;
+    lastGood.status = s;
+    var board = $('board');
+    var state = ['running', 'shipped', 'skipped', 'aborted', 'idle'].indexOf(s.state) >= 0 ? s.state : 'idle';
+    var stageIdx = STAGES.indexOf(s.stage);
+    board.dataset.state = state;
+
+    var title;
+    if (state === 'running') title = STAGE_TITLES[s.stage] || '正在运行';
+    else if (state === 'shipped') title = '今天已发布';
+    else if (state === 'skipped') title = '今天选择空过';
+    else if (state === 'aborted') title = '这次中止了';
+    else title = '待命中';
+    $('state-title').textContent = title;
+
+    var msg = typeof s.message === 'string' ? s.message.trim() : '';
+    var fallback = state === 'idle' ? '每天 18:10 自动开工。当前没有正在进行的任务。' : '';
+    $('state-message').textContent = msg || fallback;
+
+    // 阶段轨道
+    var lis = document.querySelectorAll('#stages li');
+    for (var i = 0; i < lis.length; i++) {
+      var cls = '';
+      if (state === 'shipped') cls = 'done';
+      else if (state === 'running' && stageIdx >= 0) {
+        if (i < stageIdx) cls = 'done';
+        else if (i === stageIdx) cls = 'now';
+      }
+      lis[i].className = cls;
+      if (cls === 'now') lis[i].setAttribute('aria-current', 'step'); else lis[i].removeAttribute('aria-current');
+    }
+
+    // 最后更新 + 卡住提示
+    var updated = $('updated');
+    var updatedAt = Date.parse(s.updatedAt);
+    var note = $('state-note');
+    note.hidden = true;
+    note.textContent = '';
+    board.removeAttribute('data-stale');
+    if (isFinite(updatedAt)) {
+      updated.textContent = '更新于 ' + hhmm(s.updatedAt) + '（' + fmtAgo(s.updatedAt) + '）';
+      var mins = Math.floor((Date.now() - updatedAt) / 60000);
+      if (state === 'running' && mins > STALE_MIN) {
+        board.dataset.stale = 'true';
+        note.hidden = false;
+        note.textContent = '已经 ' + mins + ' 分钟没有新进度——可能卡住了或这次会话中断了。下一次 18:10 会自动重新开工。';
+      }
+    } else {
+      updated.textContent = '时间未知';
+    }
+
+    // 预算
+    var b = s.budget && typeof s.budget === 'object' ? s.budget : {};
+    var cap = Number(b.capCny) || 0;
+    var spent = Number(b.spentCny) || 0;
+    var bStatus = typeof b.status === 'string' ? b.status : 'OK';
+    var budgetEl = $('budget');
+    var fill = $('budget-fill');
+    if (cap > 0) {
+      var pct = Math.max(0, Math.min(100, (spent / cap) * 100));
+      fill.style.width = pct + '%';
+      var label = bStatus === 'LOW' ? '该收尾了' : bStatus === 'STOP' ? '已到上限' : '正常';
+      $('budget-text').textContent = '¥' + spent.toFixed(2) + ' / ¥' + cap.toFixed(2) + ' · ' + label;
+      budgetEl.dataset.status = bStatus;
+    } else {
+      fill.style.width = '0%';
+      budgetEl.dataset.status = '';
+      $('budget-text').textContent = '尚未开工（小项目上限 ¥3 · 旗舰 ¥10）';
+    }
+
+    // 今天做小件还是旗舰
+    var kindEl = $('kind');
+    if (s.kind === 'big') {
+      kindEl.textContent = '今天做旗舰大项目';
+      kindEl.dataset.kind = 'big';
+      kindEl.className = 'kind show';
+    } else if (s.kind === 'small') {
+      kindEl.textContent = '今天做小项目';
+      kindEl.dataset.kind = 'small';
+      kindEl.className = 'kind show';
+    } else {
+      kindEl.className = 'kind';
+      kindEl.removeAttribute('data-kind');
+    }
+    $('source').textContent = usedRaw || usedPages
+      ? '每 30 秒自动检查最新进度' + (usedRaw ? '（直连 GitHub）' : '（GitHub Pages 快照）')
+      : '尚未连上数据源，30 秒后自动重试';
+  }
+
+  function renderProjects(data) {
+    var list = data && Array.isArray(data.projects) ? data.projects.filter(function (p) { return p && typeof p === 'object'; }) : [];
+    lastGood.projects = list;
+    var gallery = $('gallery');
+    gallery.textContent = '';
+    $('works-count').textContent = list.length ? list.length + ' 件作品' : '';
+
+    if (!list.length) {
+      var empty = el('div', 'empty');
+      empty.id = 'empty';
+      empty.appendChild(el('p', null, ''));
+      empty.firstChild.appendChild(el('strong', null, '作品墙还空着。'));
+      empty.appendChild(el('p', null, '今晚 18:10，第一件作品会出现在这里。'));
+      empty.appendChild(el('p', 'empty-sub', '它是什么、给谁用，会先经过调研和真实运行里的验证，过线才发布。'));
+      gallery.appendChild(empty);
+      renderWeek(list);
+      return;
+    }
+
+    var groups = new Map();
+    list.forEach(function (p) {
+      var key = typeof p.theme === 'string' && p.theme.trim() ? p.theme.trim() : '未分类';
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(p);
+    });
+    groups.forEach(function (items, theme) {
+      gallery.appendChild(el('h3', 'group-title', theme));
+      var grid = el('div', 'gallery');
+      items.forEach(function (p) { grid.appendChild(buildCard(p)); });
+      gallery.appendChild(grid);
+    });
+    renderWeek(list);
+  }
+
+  function buildCard(p) {
+    var isBig = p.kind === 'big';
+    var card = el('article', 'card');
+    card.dataset.kind = isBig ? 'big' : 'small';
+
+    var top = el('div', 'card-top');
+    top.appendChild(el('time', null, String(p.date || '')));
+    top.appendChild(el('span', 'card-kind', isBig ? '旗舰大项目' : '小项目'));
+    card.appendChild(top);
+
+    card.appendChild(el('h3', 'card-title', String(p.title || '未命名')));
+    if (p.audience) card.appendChild(el('p', 'card-audience', '给：' + p.audience));
+    if (p.summary) card.appendChild(el('p', 'card-summary', p.summary));
+
+    if (p.before || p.after) {
+      var dl = el('dl', 'card-ba');
+      if (p.before) {
+        var row1 = el('div'); row1.appendChild(el('dt', null, '以前')); row1.appendChild(el('dd', null, p.before)); dl.appendChild(row1);
+      }
+      if (p.after) {
+        var row2 = el('div'); row2.appendChild(el('dt', null, '现在')); row2.appendChild(el('dd', null, p.after)); dl.appendChild(row2);
+      }
+      card.appendChild(dl);
+    }
+
+    var foot = el('div', 'card-foot');
+    var open = el('a', 'card-open', p.hasPage ? '打开工具 ↗' : '看说明 ↗');
+    open.href = safeUrl(p.url, true);
+    open.target = '_blank';
+    open.rel = 'noopener';
+    var repo = el('a', 'card-repo', '源码');
+    repo.href = safeUrl(p.repoUrl, false);
+    repo.target = '_blank';
+    repo.rel = 'noopener';
+    foot.appendChild(open);
+    foot.appendChild(repo);
+    card.appendChild(foot);
+    return card;
+  }
+
+  function renderWeek(list) {
+    var strip = $('weekstrip');
+    if (!strip) return;
+    var now = new Date();
+    var b = shiftBj(now);
+    var dow = b.getUTCDay(); // 0 = 周日
+    var todayMs = Date.UTC(b.getUTCFullYear(), b.getUTCMonth(), b.getUTCDate(), 4);
+    var base = todayMs - dow * 86400000;
+    var labels = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+    var byDate = {};
+    list.forEach(function (p) { if (typeof p.date === 'string') byDate[p.date] = (byDate[p.date] || 0) + 1; });
+    strip.textContent = '';
+    function mmdd(ms) { var d = shiftBj(new Date(ms)); return String(d.getUTCMonth() + 1).padStart(2, '0') + '.' + String(d.getUTCDate()).padStart(2, '0'); }
+    var todayStr = bjDateStr(now);
+    for (var i = 0; i < 7; i++) {
+      var ms = base + i * 86400000;
+      var ds = new Date(ms).toISOString().slice(0, 10);
+      var n = byDate[ds] || 0;
+      var isToday = ds === todayStr;
+      var li = el('li', 'ws' + (n ? ' done' : '') + (i === 6 ? ' ws-sat' : '') + (isToday ? ' today' : ''));
+      li.title = labels[i] + ' ' + mmdd(ms) + (n ? '：已发布 ' + n + ' 件' : (i === 6 ? '：旗舰大项目' : '：暂无作品'));
+      li.setAttribute('aria-label', li.title);
+      li.appendChild(el('span', 'ws-day', labels[i]));
+      li.appendChild(el('span', 'ws-date', mmdd(ms)));
+      li.appendChild(el('span', 'ws-mark', n ? '✓' : (i === 6 ? '旗舰' : (isToday ? '今天' : '·'))));
+      strip.appendChild(li);
+    }
+    $('week-range').textContent = mmdd(base) + ' — ' + mmdd(base + 6 * 86400000);
+  }
+
+  var refreshing = false;
+  function refresh() {
+    if (refreshing) return;
+    refreshing = true;
+    Promise.allSettled([fetchJSON('status.json'), fetchJSON('projects.json')]).then(function (res) {
+      refreshing = false;
+      if (res[0].status === 'fulfilled') {
+        try { renderStatus(res[0].value); } catch (e) { /* keep last good render */ }
+      }
+      if (res[1].status === 'fulfilled') {
+        try { renderProjects(res[1].value); } catch (e) { /* keep last good render */ }
+      }
+      if (res[0].status === 'rejected' && !lastGood.status) {
+        $('board').dataset.state = 'error';
+        $('state-title').textContent = '暂时读不到进度';
+        $('state-message').textContent = '数据源没有响应，页面会自动重试。';
+        $('updated').textContent = '最后更新：未知';
+      }
+      $('source').textContent = usedRaw || usedPages
+        ? '每 30 秒自动检查最新进度' + (usedRaw ? '（直连 GitHub）' : '（GitHub Pages 快照）')
+        : '尚未连上数据源，30 秒后自动重试';
+    });
+  }
+
+  tick();
+  setInterval(tick, 1000);
+  refresh();
+  setInterval(refresh, REFRESH_MS);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) refresh(); });
+})();
+</script>
+</body>
+</html>
