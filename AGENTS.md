@@ -14,10 +14,11 @@
    - 不允许中途把 cap 改大；要开始新任务才用 `--new`。
 5. **今天是不是周六（Asia/Shanghai）决定任务类型**：周六 = 大项目（cap 10）；其余日子 = 小项目（cap 3）。不知道日期就用 `node -e "console.log(new Date(Date.now()+8*3600e3).toISOString())"` 看 UTC 日期（+08 已加）。
 6. **不发布半成品**。达不到下面的质量闸门，就不 push 到 main：在 `journal/YYYY-MM-DD.md` 记下「未发布：原因」，然后结束。宁可空过，不发凑数内容。
+7. **并发锁**：开始制作前检查仓库根目录的 `.work.lock`（内容写开始时间与任务类型；已 gitignore）。若文件存在且修改时间在 24 小时内 → 说明另一次运行仍在进行：不要开工、不要动这个锁，只在 `journal/YYYY-MM-DD.md` 追加一行 `skip: another run active` 后结束。锁不存在（或已超过 24 小时视为陈旧）→ 写入自己的锁（含北京时间开始时间、small/big）再开工；无论发布、放弃还是被预算叫停，结束前删除**自己创建**的 `.work.lock`。
 
 ## 每次流程
 
-0. `git pull --rebase --autostash`（先 `git status`，保持工作区干净；有异常先看再动）。
+0. 先看 `.work.lock`（见硬规则 7）；没有冲突再 `git pull --rebase --autostash`（先 `git status`，保持工作区干净；有异常先看再动），然后写自己的锁。
 1. 读 `README.md` 的索引、`projects/` 列表、`ideas/BACKLOG.md`，避免重复；想清楚这次要解决谁的什么问题。
 2. 预算基线：小项目 `node scripts/budget-check.mjs --new --cap 3`；大项目 `--cap 10 --new`。
 3. **选题**：见下方「选题与质量闸门」。定下后先写一行到 `journal/YYYY-MM-DD.md`。

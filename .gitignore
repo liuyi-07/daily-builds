@@ -1,5 +1,6 @@
 # 本地预算状态（每次任务自动生成，不入库）
 .budget.local.json
+.work.lock
 
 # 依赖与系统垃圾
 node_modules/
