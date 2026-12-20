@@ -1,0 +1,34 @@
+{
+  "title": "长文共读接力",
+  "slug": "2026-12-20-longdoc-reading-relay",
+  "kind": "small",
+  "date": "2026-12-20",
+  "theme": "AI 上下文与提示词工具",
+  "audience": "把长报告、论文或会议纪要贴给通用聊天 AI 的普通用户",
+  "category": "context",
+  "status": "shipped",
+  "summary": "把长文和目标排成能逐轮发送的共读提示词：每轮只读一段、交同一份笔记，最后一条汇总收束。",
+  "before": "整篇粘贴常被截断或草草总结；自己切成段又要反复抄目标、要求和固定笔记格式，最后还得手动拼结论。",
+  "after": "打开页面粘贴原文和一句目标，得到按 token 预算拆好的逐轮提示词与汇总提示词，逐条复制到同一个对话即可。",
+  "howToUse": "打开 https://liuyi-07.github.io/daily-builds/projects/2026-12-20-longdoc-reading-relay/ ，或直接双击项目内的 index.html；无需安装、无网络请求。",
+  "tags": ["ai", "context", "prompting", "long-document", "local-first"],
+  "research": [
+    {
+      "name": "AIGoCode Token Splitter",
+      "url": "https://www.aigocode.net/tools/token-splitter",
+      "gap": "本地分块、复制和下载做得完整，但不带共读目标、逐轮笔记格式或最终汇总提示词。"
+    },
+    {
+      "name": "codes.im Text Chunker",
+      "url": "https://codes.im/zh/text-chunker/",
+      "gap": "面向 RAG 数据准备，支持递归分块、重叠与 JSON/JSONL 导出；不是逐轮发给聊天 AI 的提示词流程。"
+    },
+    {
+      "name": "LangChain RecursiveCharacterTextSplitter",
+      "url": "https://docs.langchain.com/oss/python/integrations/splitters/recursive_text_splitter",
+      "gap": "成熟的开发者切分库，需要代码和环境，不包含任务包装、轮次协议或最终合并提示。"
+    }
+  ],
+  "verifiedBy": "2026-12-20：Node 引擎单元测试 11/11 通过；本地 Chromium 实测示例生成 2 轮+1 汇总（2,593 字符，最高一轮 1,589/1,600 token），轮次切换、汇总、复制读回、过期禁用、清空、Ctrl+Enter、600 token 小预算 10 轮及 320–1440 px 无横向溢出均通过，详见项目 README。",
+  "costCny": 0.4804
+}

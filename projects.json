@@ -1,4 +1,28 @@
 {
-  "updatedAt": "2026-12-20T12:29:46+08:00",
-  "projects": []
+  "updatedAt": "2026-12-20T18:18:50+08:00",
+  "projects": [
+    {
+      "date": "2026-12-20",
+      "title": "长文共读接力",
+      "slug": "2026-12-20-longdoc-reading-relay",
+      "kind": "small",
+      "theme": "AI 上下文与提示词工具",
+      "audience": "把长报告、论文或会议纪要贴给通用聊天 AI 的普通用户",
+      "category": "context",
+      "summary": "把长文和目标排成能逐轮发送的共读提示词：每轮只读一段、交同一份笔记，最后一条汇总收束。",
+      "before": "整篇粘贴常被截断或草草总结；自己切成段又要反复抄目标、要求和固定笔记格式，最后还得手动拼结论。",
+      "after": "打开页面粘贴原文和一句目标，得到按 token 预算拆好的逐轮提示词与汇总提示词，逐条复制到同一个对话即可。",
+      "hasPage": true,
+      "path": "projects/2026-12-20-longdoc-reading-relay/",
+      "url": "projects/2026-12-20-longdoc-reading-relay/",
+      "repoUrl": "https://github.com/liuyi-07/daily-builds/tree/main/projects/2026-12-20-longdoc-reading-relay/",
+      "tags": [
+        "ai",
+        "context",
+        "prompting",
+        "long-document",
+        "local-first"
+      ]
+    }
+  ]
 }

@@ -1,0 +1,1241 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="长文共读接力：把长文档拆成带共读目标、固定笔记格式和最终汇总的逐轮提示词。全部在浏览器本地处理。">
+  <meta name="theme-color" content="#1b2c27">
+  <title>长文共读接力 · 把长文排成 AI 能逐轮读完的接力单</title>
+  <style>
+    :root {
+      --paper: #f4eedf;
+      --paper-2: #ece3d0;
+      --card: #fffdf7;
+      --ink: #172822;
+      --ink-soft: #50605a;
+      --line: #d9cfbc;
+      --line-strong: #b9ab91;
+      --accent: #d6542d;
+      --accent-dark: #a83a1c;
+      --green: #1f6a55;
+      --green-deep: #1b2c27;
+      --gold: #e5b751;
+      --cream: #f5efdf;
+      --serif: "Iowan Old Style", "Palatino Linotype", "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif;
+      --sans: "Avenir Next", "Segoe UI", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+      --mono: "SFMono-Regular", "Cascadia Code", "Consolas", "Liberation Mono", monospace;
+      --shadow: 0 26px 60px -34px rgba(23, 40, 34, 0.42), 0 2px 0 rgba(23, 40, 34, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 8% 2%, rgba(229, 183, 81, 0.22), transparent 28rem),
+        radial-gradient(circle at 94% 12%, rgba(214, 84, 45, 0.13), transparent 30rem),
+        linear-gradient(180deg, #f8f3e8 0, #f2ebdc 46%, #efe6d4 100%);
+      font-family: var(--sans);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      opacity: 0.42;
+      background-image:
+        linear-gradient(rgba(23, 40, 34, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(23, 40, 34, 0.035) 1px, transparent 1px);
+      background-size: 32px 32px;
+      mask-image: linear-gradient(to bottom, black, transparent 72%);
+    }
+    button, textarea, input { font: inherit; }
+    button { -webkit-tap-highlight-color: transparent; }
+    button:focus-visible, textarea:focus-visible, input:focus-visible, summary:focus-visible, pre:focus-visible {
+      outline: 3px solid rgba(214, 84, 45, 0.56);
+      outline-offset: 3px;
+    }
+    [hidden] { display: none !important; }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    .page-wrap { width: min(1240px, calc(100% - 40px)); margin: 0 auto; }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 24px 0 0;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--ink);
+      text-decoration: none;
+    }
+    .brand-mark {
+      width: 44px;
+      height: 44px;
+      display: grid;
+      place-items: center;
+      border-radius: 14px 14px 14px 4px;
+      background: var(--green-deep);
+      color: var(--cream);
+      font-family: var(--serif);
+      font-size: 1.45rem;
+      font-weight: 700;
+      box-shadow: 4px 4px 0 var(--gold);
+    }
+    .brand strong { display: block; font-family: var(--serif); font-size: 1.06rem; letter-spacing: 0.02em; }
+    .brand small { display: block; color: var(--ink-soft); font-size: 0.7rem; letter-spacing: 0.13em; text-transform: uppercase; }
+    .top-chips { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      white-space: nowrap;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(31, 106, 85, 0.1);
+      color: var(--green);
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    .chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .chip.quiet { background: transparent; border: 1px solid var(--line-strong); color: var(--ink-soft); }
+    .chip.quiet::before { display: none; }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.24fr) minmax(300px, 0.76fr);
+      gap: clamp(28px, 5vw, 72px);
+      align-items: center;
+      padding: clamp(40px, 6vw, 76px) 0 clamp(36px, 5vw, 58px);
+    }
+    .eyebrow {
+      margin: 0 0 14px;
+      color: var(--accent-dark);
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+    h1 {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: clamp(2.7rem, 5.2vw, 5.05rem);
+      font-weight: 800;
+      line-height: 1.08;
+      letter-spacing: -0.045em;
+    }
+    h1 em {
+      color: var(--accent);
+      font-style: normal;
+      background-image: linear-gradient(transparent 76%, rgba(229, 183, 81, 0.55) 0);
+      background-repeat: no-repeat;
+      background-size: 100% 74%;
+    }
+    .lede {
+      max-width: 690px;
+      margin: 24px 0 0;
+      color: #33453e;
+      font-size: clamp(1rem, 1.35vw, 1.13rem);
+      line-height: 1.85;
+    }
+    .benefits {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0;
+      margin: 30px 0 0;
+      padding: 0;
+      list-style: none;
+      border-top: 1px solid var(--line);
+    }
+    .benefits li {
+      padding: 16px 16px 0 0;
+      color: var(--ink-soft);
+      font-size: 0.83rem;
+      line-height: 1.6;
+    }
+    .benefits li + li { padding-left: 16px; border-left: 1px solid var(--line); }
+    .benefits span {
+      display: block;
+      margin-bottom: 5px;
+      color: var(--accent-dark);
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+    }
+
+    .hero-demo {
+      position: relative;
+      padding: 26px 26px 24px;
+      border-radius: 28px 28px 28px 8px;
+      color: var(--cream);
+      background:
+        radial-gradient(circle at 100% 0, rgba(229, 183, 81, 0.2), transparent 15rem),
+        var(--green-deep);
+      box-shadow: 12px 14px 0 rgba(214, 84, 45, 0.18), var(--shadow);
+      transform: rotate(1.2deg);
+    }
+    .hero-demo::before {
+      content: "";
+      position: absolute;
+      inset: 9px;
+      border: 1px solid rgba(245, 239, 223, 0.17);
+      border-radius: 21px 21px 21px 5px;
+      pointer-events: none;
+    }
+    .demo-label {
+      position: relative;
+      margin-bottom: 16px;
+      color: var(--gold);
+      font-family: var(--mono);
+      font-size: 0.69rem;
+      font-weight: 700;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+    }
+    .relay-line { position: relative; margin: 0; padding: 0; list-style: none; }
+    .relay-line::before {
+      content: "";
+      position: absolute;
+      top: 17px;
+      bottom: 20px;
+      left: 16px;
+      width: 1px;
+      background: linear-gradient(var(--gold), rgba(229, 183, 81, 0.18));
+    }
+    .relay-line li {
+      position: relative;
+      display: grid;
+      grid-template-columns: 34px 1fr;
+      column-gap: 14px;
+      align-items: center;
+      padding: 8px 0;
+    }
+    .relay-line li::before {
+      content: attr(data-step);
+      position: relative;
+      z-index: 1;
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(229, 183, 81, 0.55);
+      border-radius: 50%;
+      background: var(--green-deep);
+      color: var(--gold);
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    .relay-line li.finish::before {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: white;
+    }
+    .relay-line b { display: block; font-family: var(--serif); font-size: 1.02rem; line-height: 1.35; }
+    .relay-line span { display: block; color: #b7c5bf; font-size: 0.76rem; line-height: 1.5; }
+    .relay-line .ellipsis::before { content: "···"; letter-spacing: -1px; }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+      gap: 22px;
+      align-items: start;
+      padding-bottom: clamp(42px, 6vw, 72px);
+    }
+    .input-panel, .output-panel {
+      border-radius: 26px;
+      padding: clamp(22px, 2.7vw, 30px);
+    }
+    .input-panel {
+      background: rgba(255, 253, 247, 0.9);
+      border: 1px solid rgba(185, 171, 145, 0.66);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(8px);
+    }
+    .panel-heading { display: flex; align-items: baseline; gap: 12px; margin-bottom: 22px; }
+    .step-kicker {
+      color: var(--accent-dark);
+      font-family: var(--mono);
+      font-size: 0.66rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+    }
+    .panel-heading h2 { margin: 0; font-family: var(--serif); font-size: 1.55rem; line-height: 1.2; }
+    .field { display: block; margin-bottom: 18px; }
+    .field-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+    .field label, .budget-title {
+      font-family: var(--serif);
+      font-size: 1.06rem;
+      font-weight: 700;
+    }
+    .field label .index, .budget-title .index {
+      display: inline-grid;
+      place-items: center;
+      width: 23px;
+      height: 23px;
+      margin-right: 7px;
+      border-radius: 7px 7px 7px 2px;
+      background: var(--ink);
+      color: var(--cream);
+      font-family: var(--mono);
+      font-size: 0.67rem;
+      vertical-align: 2px;
+    }
+    .field-hint { color: var(--ink-soft); font-size: 0.75rem; }
+    textarea {
+      display: block;
+      width: 100%;
+      min-height: 160px;
+      resize: vertical;
+      padding: 15px 16px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      color: var(--ink);
+      background: #faf6ed;
+      font-size: 0.92rem;
+      line-height: 1.72;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+    }
+    textarea::placeholder { color: #8d948d; opacity: 1; }
+    textarea:hover { border-color: var(--line-strong); }
+    textarea:focus { outline: none; border-color: var(--accent); background: #fffdf8; box-shadow: 0 0 0 4px rgba(214, 84, 45, 0.12); }
+    #taskInput { min-height: 94px; }
+    .field-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 7px;
+      color: var(--ink-soft);
+      font-size: 0.75rem;
+    }
+    .field-meta b { color: var(--ink); font-family: var(--mono); font-weight: 600; }
+    .link-btn {
+      padding: 2px 0;
+      border: 0;
+      border-bottom: 1px dashed currentColor;
+      background: none;
+      color: var(--accent-dark);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .link-btn:hover { color: var(--accent); }
+    .budget-box {
+      margin: 2px 0 20px;
+      padding: 16px 18px 13px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: linear-gradient(135deg, #f3ecdd, #f8f2e6);
+    }
+    .budget-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+    .budget-title { font-size: 1rem; }
+    .budget-hint { margin: 4px 0 0; color: var(--ink-soft); font-size: 0.76rem; line-height: 1.55; }
+    #budgetOut {
+      flex: none;
+      color: var(--accent-dark);
+      font-family: var(--mono);
+      font-size: 1.02rem;
+      font-weight: 700;
+    }
+    #budgetInput {
+      display: block;
+      width: 100%;
+      margin: 15px 0 5px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .range-ends { display: flex; justify-content: space-between; color: #7b857f; font-family: var(--mono); font-size: 0.67rem; }
+    .form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .btn-primary, .btn-quiet, .btn-copy, .btn-step {
+      border: 0;
+      border-radius: 999px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.16s ease, background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, opacity 0.16s ease;
+    }
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 13px 22px;
+      background: var(--accent);
+      color: #fffaf1;
+      box-shadow: 0 4px 0 var(--accent-dark), 0 10px 20px -12px rgba(168, 58, 28, 0.7);
+      font-size: 0.95rem;
+    }
+    .btn-primary:hover { background: #e05c33; transform: translateY(-1px); }
+    .btn-primary:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--accent-dark); }
+    .btn-primary span { font-family: var(--mono); font-size: 1.05rem; }
+    .btn-quiet {
+      padding: 12px 17px;
+      border: 1px solid var(--line-strong);
+      background: transparent;
+      color: var(--ink-soft);
+      font-size: 0.84rem;
+    }
+    .btn-quiet:hover { background: rgba(23, 40, 34, 0.05); color: var(--ink); }
+    .form-error { min-height: 1.45em; margin: 13px 0 0; color: var(--accent-dark); font-size: 0.82rem; font-weight: 700; line-height: 1.5; }
+    .privacy-note { display: flex; align-items: flex-start; gap: 8px; margin: 12px 0 0; color: var(--ink-soft); font-size: 0.75rem; line-height: 1.55; }
+    .privacy-note::before { content: ""; flex: none; width: 7px; height: 7px; margin-top: 5px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 3px rgba(31, 106, 85, 0.13); }
+
+    .output-panel {
+      position: relative;
+      min-height: 700px;
+      overflow: hidden;
+      color: var(--cream);
+      background:
+        radial-gradient(circle at 100% 0, rgba(229, 183, 81, 0.17), transparent 21rem),
+        radial-gradient(circle at 0 100%, rgba(214, 84, 45, 0.13), transparent 22rem),
+        var(--green-deep);
+      box-shadow: 0 28px 56px -32px rgba(23, 40, 34, 0.75);
+    }
+    .output-panel::before {
+      content: "";
+      position: absolute;
+      top: -58px;
+      right: -58px;
+      width: 180px;
+      height: 180px;
+      border: 1px solid rgba(229, 183, 81, 0.16);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+    .empty-state {
+      min-height: 638px;
+      display: grid;
+      place-items: center;
+      align-content: center;
+      text-align: center;
+    }
+    .empty-cards { position: relative; width: 180px; height: 142px; margin: 0 auto 24px; }
+    .empty-card {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 96px;
+      height: 122px;
+      display: grid;
+      place-items: center;
+      border-radius: 12px 12px 12px 3px;
+      border: 1px solid rgba(23, 40, 34, 0.16);
+      background: var(--cream);
+      color: var(--ink);
+      font-family: var(--serif);
+      font-size: 2.1rem;
+      font-weight: 700;
+      box-shadow: 0 18px 22px -16px rgba(0, 0, 0, 0.6);
+    }
+    .empty-card.one { transform: translate(-112%, -48%) rotate(-15deg); background: #e7d8b9; }
+    .empty-card.two { transform: translate(-12%, -58%) rotate(2deg); background: #fff8e8; }
+    .empty-card.three { transform: translate(68%, -34%) rotate(14deg); background: #e9ad7d; }
+    .empty-state h2 { margin: 0 0 10px; font-family: var(--serif); font-size: clamp(1.6rem, 2.5vw, 2rem); font-weight: 700; }
+    .empty-state p { max-width: 400px; margin: 0; color: #b8c7c0; font-size: 0.9rem; line-height: 1.8; }
+    .empty-arrow { display: inline-block; margin: 0 4px; color: var(--gold); font-family: var(--mono); font-size: 0.8rem; transform: rotate(180deg); }
+
+    .result-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 14px; }
+    .result-top .eyebrow { margin-bottom: 6px; color: var(--gold); }
+    .result-top h2 { margin: 0; font-family: var(--serif); font-size: clamp(1.8rem, 3vw, 2.35rem); line-height: 1.15; }
+    .result-stats { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; }
+    .stat-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border: 1px solid rgba(245, 239, 223, 0.15);
+      border-radius: 999px;
+      background: rgba(245, 239, 223, 0.055);
+      color: #bfd0c8;
+      font-size: 0.71rem;
+      line-height: 1.5;
+    }
+    .stat-chip b { color: var(--gold); font-family: var(--mono); font-weight: 600; }
+    .integrity {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      margin: 16px 0 0;
+      padding: 10px 12px;
+      border: 1px solid rgba(126, 205, 167, 0.2);
+      border-radius: 11px;
+      background: rgba(126, 205, 167, 0.06);
+      color: #b8dcc9;
+      font-size: 0.76rem;
+      line-height: 1.6;
+    }
+    .integrity span { color: #8fe0b6; font-weight: 800; }
+    .stale-banner {
+      margin: 12px 0 0;
+      padding: 10px 12px;
+      border-radius: 11px;
+      background: var(--gold);
+      color: #2a2312;
+      font-size: 0.8rem;
+      font-weight: 700;
+      line-height: 1.55;
+    }
+    .relay-nav {
+      display: flex;
+      gap: 8px;
+      margin: 18px 0 12px;
+      padding: 2px 2px 8px;
+      overflow-x: auto;
+      scrollbar-color: rgba(245, 239, 223, 0.27) transparent;
+      scrollbar-width: thin;
+    }
+    .relay-node {
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 11px 6px 7px;
+      border: 1px solid rgba(245, 239, 223, 0.17);
+      border-radius: 999px;
+      background: transparent;
+      color: #dce7e1;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+    }
+    .relay-node:hover { border-color: rgba(229, 183, 81, 0.68); background: rgba(245, 239, 223, 0.06); }
+    .relay-node .node-num {
+      width: 27px;
+      height: 27px;
+      display: grid;
+      place-items: center;
+      flex: none;
+      border-radius: 50%;
+      background: rgba(245, 239, 223, 0.1);
+      color: var(--gold);
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+    }
+    .relay-node .node-text { display: block; line-height: 1.25; }
+    .relay-node .node-text b { display: block; font-size: 0.78rem; }
+    .relay-node .node-text small { display: block; color: #9fb2aa; font-size: 0.61rem; white-space: nowrap; }
+    .relay-node .check { display: none; margin-left: 1px; color: #8fe0b6; font-family: var(--mono); font-size: 0.72rem; font-weight: 700; }
+    .relay-node.is-copied .check { display: inline; }
+    .relay-node.is-active { border-color: var(--cream); background: var(--cream); color: var(--ink); }
+    .relay-node.is-active .node-num { background: var(--accent); color: white; }
+    .relay-node.is-active .node-text small { color: #5f6d66; }
+    .relay-node.is-active .check { color: var(--green); }
+
+    .prompt-card {
+      position: relative;
+      overflow: hidden;
+      padding: 22px;
+      border-radius: 18px;
+      color: var(--ink);
+      background: var(--card);
+      box-shadow: 0 20px 42px -26px rgba(0, 0, 0, 0.72);
+    }
+    .prompt-card::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto;
+      height: 5px;
+      background: linear-gradient(90deg, var(--accent) 0 27%, var(--gold) 27% 39%, var(--green) 39% 100%);
+    }
+    .prompt-card.is-stale { opacity: 0.78; }
+    .prompt-card.is-stale::before { background: var(--line-strong); }
+    .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+    .card-kicker { display: block; margin-bottom: 4px; color: var(--accent-dark); font-family: var(--mono); font-size: 0.69rem; font-weight: 700; letter-spacing: 0.08em; }
+    .card-head h3 { margin: 0; font-family: var(--serif); font-size: clamp(1.2rem, 2vw, 1.48rem); line-height: 1.35; }
+    .card-meta {
+      flex: none;
+      max-width: 230px;
+      padding: 6px 9px;
+      border-radius: 8px;
+      background: var(--paper-2);
+      color: #58635d;
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      line-height: 1.5;
+      text-align: right;
+    }
+    .card-note { margin: 10px 0 0; color: var(--ink-soft); font-size: 0.78rem; line-height: 1.65; }
+    .prompt-text {
+      max-height: 405px;
+      margin: 15px 0 0;
+      padding: 17px 18px;
+      overflow: auto;
+      border: 1px solid #e4dac6;
+      border-radius: 12px;
+      background:
+        linear-gradient(180deg, rgba(244, 238, 223, 0.58), rgba(250, 246, 237, 0.76));
+      color: #24352e;
+      font-family: var(--sans);
+      font-size: 0.86rem;
+      line-height: 1.78;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      tab-size: 2;
+      user-select: text;
+      scrollbar-color: #c9bca5 transparent;
+      scrollbar-width: thin;
+    }
+    .card-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 9px; margin-top: 15px; }
+    .card-actions .side-actions { display: flex; align-items: center; gap: 7px; }
+    .btn-step {
+      padding: 9px 13px;
+      border: 1px solid var(--line-strong);
+      background: transparent;
+      color: var(--ink-soft);
+      font-size: 0.78rem;
+    }
+    .btn-step:hover:not(:disabled) { border-color: var(--ink); color: var(--ink); background: rgba(23, 40, 34, 0.04); }
+    .btn-step:disabled, .btn-copy:disabled { opacity: 0.36; cursor: not-allowed; }
+    .btn-copy {
+      padding: 11px 18px;
+      background: var(--ink);
+      color: var(--cream);
+      font-size: 0.84rem;
+      box-shadow: 0 3px 0 rgba(23, 40, 34, 0.25);
+    }
+    .btn-copy:hover:not(:disabled) { background: var(--green); transform: translateY(-1px); }
+    .btn-copy:active:not(:disabled) { transform: translateY(1px); box-shadow: none; }
+    .btn-copy.is-success { background: var(--green); }
+    .copy-status { min-height: 1.5em; margin: 11px 0 0; color: #a9d8c0; font-size: 0.8rem; line-height: 1.55; }
+    .copy-status.is-error { color: #ffc5ac; }
+    .how-details { margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(245, 239, 223, 0.14); color: #cfdcd5; font-size: 0.8rem; }
+    .how-details summary { color: var(--cream); font-weight: 700; cursor: pointer; }
+    .how-details ol { margin: 10px 0 0; padding-left: 21px; line-height: 1.85; }
+    .how-details li + li { margin-top: 3px; }
+    .how-details b { color: var(--gold); font-weight: 600; }
+
+    .site-footer { padding: 0 0 34px; color: var(--ink-soft); font-size: 0.76rem; line-height: 1.8; }
+    .site-footer .page-wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 24px; padding-top: 18px; border-top: 1px solid var(--line); }
+    .site-footer p { margin: 0; }
+    .site-footer a { color: var(--ink); text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+    .site-footer a:hover { color: var(--accent-dark); }
+
+    @media (max-width: 1040px) {
+      .hero { grid-template-columns: 1fr; }
+      .hero-demo { max-width: 540px; }
+      .workspace { grid-template-columns: 1fr; }
+      .output-panel { min-height: 0; }
+      .empty-state { min-height: 440px; }
+    }
+    @media (max-width: 690px) {
+      .page-wrap { width: min(100% - 28px, 1240px); }
+      .topbar { padding-top: 18px; align-items: flex-start; }
+      .brand-mark { width: 39px; height: 39px; border-radius: 12px 12px 12px 4px; font-size: 1.25rem; }
+      .top-chips .quiet { display: none; }
+      .hero { padding-top: 36px; gap: 32px; }
+      h1 { font-size: clamp(2.05rem, 10.5vw, 3.65rem); line-height: 1.12; }
+      .lede { margin-top: 18px; }
+      .benefits { grid-template-columns: 1fr; }
+      .benefits li, .benefits li + li { padding: 11px 0; border-left: 0; border-bottom: 1px solid var(--line); }
+      .benefits li { display: grid; grid-template-columns: 76px 1fr; column-gap: 8px; align-items: start; }
+      .benefits span { margin: 2px 0 0; white-space: nowrap; }
+      .hero-demo { padding: 22px 21px; transform: rotate(0.5deg); }
+      .input-panel, .output-panel { border-radius: 21px; padding: 20px 17px; }
+      .panel-heading { margin-bottom: 18px; }
+      .prompt-card { padding: 18px 14px 16px; }
+      .card-head { display: block; }
+      .card-meta { display: inline-block; max-width: none; margin-top: 9px; text-align: left; }
+      .prompt-text { max-height: 360px; padding: 14px; font-size: 0.82rem; }
+      .card-actions { align-items: stretch; }
+      .card-actions .side-actions { flex: 1; }
+      .btn-step { flex: 1; }
+      .btn-copy { flex: 1 1 100%; order: -1; }
+      .result-stats { justify-content: flex-start; }
+      .empty-state { min-height: 400px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="page-wrap topbar">
+    <a class="brand" href="../../" aria-label="返回 daily-builds 作品首页">
+      <span class="brand-mark" aria-hidden="true">续</span>
+      <span>
+        <strong>长文共读接力</strong>
+        <small>daily-builds · 小工具 01</small>
+      </span>
+    </a>
+    <div class="top-chips" aria-label="工具特性">
+      <span class="chip">本地处理</span>
+      <span class="chip quiet">免登录 · 不上传</span>
+    </div>
+  </header>
+
+  <div class="page-wrap">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow">AI 上下文与提示词工具 · 2026.12.20</p>
+        <h1 id="hero-title">长文一次读不完？<br><em>把它排成一场接力。</em></h1>
+        <p class="lede">给通用聊天 AI 的长文档共读提示词生成器。粘上原文和目标，拆成一轮一棒：每轮只读一段、交同一份笔记，最后一条汇总收束成总报告。不用 API，不用上传，也不用手动重打要求。</p>
+        <ul class="benefits" aria-label="工作方式">
+          <li><span>01 / 装包</span>自动扣掉任务和规则占用的 token，只把装得下的原文放进本轮。</li>
+          <li><span>02 / 接力</span>每一轮都带着同一个目标、同一份笔记格式和本轮原文。</li>
+          <li><span>03 / 收束</span>最后一句话喊停逐轮复述，把 N 份笔记合成带轮次依据的结果。</li>
+        </ul>
+      </div>
+      <aside class="hero-demo" aria-label="共读接力流程示意">
+        <div class="demo-label">一趟共读怎么走</div>
+        <ol class="relay-line">
+          <li data-step="文"><div><b>贴原文 · 写目标</b><span>长报告、论文、会议纪要都可以</span></div></li>
+          <li data-step="1"><div><b>第 1 轮提示词</b><span>只读这一段的原文 → 本轮笔记</span></div></li>
+          <li data-step="2"><div><b>第 2 轮提示词</b><span>同一个对话接着发 → 下一份笔记</span></div></li>
+          <li data-step="…" class="ellipsis"><div><b>一轮一棒</b><span>同一套格式，不提前写总报告</span></div></li>
+          <li data-step="合" class="finish"><div><b>最后：汇总提示词</b><span>合并重复项，标明依据与缺口</span></div></li>
+        </ol>
+      </aside>
+    </section>
+
+    <main>
+      <section class="workspace" aria-label="共读接力生成器">
+        <form class="input-panel" id="relayForm" novalidate>
+          <div class="panel-heading">
+            <span class="step-kicker">START HERE</span>
+            <h2>准备这趟共读</h2>
+          </div>
+
+          <div class="field">
+            <div class="field-head">
+              <label for="documentInput"><span class="index">1</span>要读的原文</label>
+              <span class="field-hint">整篇粘贴，不用先切</span>
+            </div>
+            <textarea id="documentInput" name="document" spellcheck="false" placeholder="把长报告、论文或会议纪要原样粘在这里。&#10;&#10;不用先分段；如果不想从空白开始，点下面的「填入示例」看看效果。" aria-describedby="docCount"></textarea>
+            <div class="field-meta">
+              <span id="docCount">当前 <b>0</b> 字符 · 约 <b>0</b> token</span>
+              <button type="button" class="link-btn" id="sampleBtn">填入示例</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="field-head">
+              <label for="taskInput"><span class="index">2</span>这趟共读要解决什么</label>
+              <span class="field-hint">一句话就够</span>
+            </div>
+            <textarea id="taskInput" name="task" placeholder="例如：提炼核心结论和 3 条可执行建议，并标出每条建议依据的数据。" aria-describedby="taskHint"></textarea>
+            <div class="field-meta">
+              <span id="taskHint">它会出现在每一轮和最后的汇总里。</span>
+            </div>
+          </div>
+
+          <div class="budget-box">
+            <div class="budget-top">
+              <div>
+                <div class="budget-title"><span class="index">3</span>每轮预算</div>
+                <p class="budget-hint">含任务、规则、笔记格式和原文；固定开销会自动扣除。</p>
+              </div>
+              <output id="budgetOut" for="budgetInput">1,600 token</output>
+            </div>
+            <input id="budgetInput" name="budget" type="range" min="600" max="6000" step="100" value="1600" aria-label="每轮提示词的估算 token 预算">
+            <div class="range-ends" aria-hidden="true"><span>600</span><span>6000</span></div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn-primary" id="generateBtn">生成接力单 <span aria-hidden="true">→</span></button>
+            <button type="button" class="btn-quiet" id="clearBtn">清空重来</button>
+          </div>
+          <p class="form-error" id="formError" role="alert"></p>
+          <p class="privacy-note">只在当前浏览器里计算；页面不发网络请求，也不保存你的原文。刷新或关闭即清空。</p>
+        </form>
+
+        <section class="output-panel" id="outputPanel" aria-label="生成的共读接力单">
+          <div class="empty-state" id="emptyState">
+            <div>
+              <div class="empty-cards" aria-hidden="true">
+                <div class="empty-card one">1</div>
+                <div class="empty-card two">2</div>
+                <div class="empty-card three">合</div>
+              </div>
+              <h2>接力单会排在这里</h2>
+              <p>左边贴上原文、写上目标，<span class="empty-arrow" aria-hidden="true">←</span> 点「生成接力单」。<br>每一轮都能单独复制，直接粘进同一个 AI 对话。</p>
+            </div>
+          </div>
+
+          <div id="resultView" hidden>
+            <div class="result-top">
+              <div>
+                <p class="eyebrow">READY TO PASS</p>
+                <h2>你的共读接力单</h2>
+              </div>
+              <div class="result-stats" aria-label="接力单概况">
+                <span class="stat-chip"><b id="statRounds">0 轮 + 1 汇总</b></span>
+                <span class="stat-chip">原文 <b id="statSource">0 字符</b></span>
+                <span class="stat-chip">原文约 <b id="statSourceTokens">0 token</b></span>
+                <span class="stat-chip">每轮上限 <b id="statBudget">0 token</b></span>
+                <span class="stat-chip">最高一轮 <b id="statMax">0 token</b></span>
+              </div>
+            </div>
+            <p class="integrity"><span aria-hidden="true">✓</span><span>原文零改写：各轮片段按顺序拼回，就是去掉首尾空白后的原文；预算已把每轮规则和任务算进去。</span></p>
+            <p class="stale-banner" id="staleNotice" role="status" hidden>输入或预算有变化，下方是旧接力单。请重新生成后再复制。</p>
+            <nav class="relay-nav" id="relayNav" aria-label="选择接力轮次"></nav>
+            <article class="prompt-card" id="promptCard" aria-labelledby="cardTitle">
+              <div class="card-head">
+                <div>
+                  <span class="card-kicker" id="cardKicker">第 1 / 1 轮</span>
+                  <h3 id="cardTitle">把下面这条发给 AI</h3>
+                </div>
+                <div class="card-meta" id="cardMeta"></div>
+              </div>
+              <p class="card-note" id="cardNote"></p>
+              <pre class="prompt-text" id="promptText" tabindex="0" aria-label="当前轮的完整提示词"></pre>
+              <div class="card-actions">
+                <div class="side-actions">
+                  <button type="button" class="btn-step" id="prevBtn">← 上一轮</button>
+                  <button type="button" class="btn-step" id="nextBtn">下一轮 →</button>
+                </div>
+                <button type="button" class="btn-copy" id="copyBtn">复制这一轮</button>
+              </div>
+            </article>
+            <p class="copy-status" id="copyStatus" role="status" aria-live="polite"></p>
+            <details class="how-details">
+              <summary>粘贴时按什么顺序？</summary>
+              <ol>
+                <li>始终留在<b>同一个 AI 对话</b>里，先把「第 1 轮」整条发给它，等它交回本轮笔记。</li>
+                <li>再发「第 2 轮」……每轮都等上一条回复结束，不要把所有轮次一次性塞进一条消息。</li>
+                <li>最后一轮笔记返回后，发送「汇总」那条。如果 AI 漏读或格式跑偏，让它只重做当前这一轮。</li>
+              </ol>
+            </details>
+          </div>
+          <p class="sr-only" id="genStatus" role="status" aria-live="polite"></p>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="page-wrap">
+      <p>长文共读接力 · 给通用聊天 AI 用的长文档共读提示词生成器。不开账号、不接模型、不存原文。</p>
+      <p><a href="../../">← 回到 daily-builds 作品墙</a> · token 为预算估算，不是模型精确计数</p>
+    </div>
+  </footer>
+
+  <script src="engine.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      const { estimateTokens, buildRelay } = window.RelayEngine;
+      const DEFAULT_BUDGET = 1600;
+      const SAMPLE_TASK = '提炼这份复盘的核心结论和 3 条最值得先做的改进建议，并标出每条建议依据的数据。';
+      const SAMPLE_DOC = `夜航社区学习中心 · 2026 年春季夜校试点复盘（虚构示例）
+
+一、为什么做这次试点
+很多居民白天要上班，晚上才有空学习，但社区里一直缺少连续的入门课程。夜航计划在三月到五月开出手机摄影、家用表格和求职表达三门课，每门四节，每节九十分钟。招生不设学历门槛，只要求能连续参加四次。我们想验证的不是“有没有人来”，而是“普通人能不能在晚间坚持学完，并把学到的东西真正用起来”。
+
+二、我们观察到的数据
+本期共有 86 人报名，最终到课 64 人，完整结课 47 人，完课率 73%。手机摄影班报名 38 人，是三个班里最热的；求职表达班报名 19 人，但完课率最低，只有 58%。所有班级合计到场 218 人次，人均到课 3.4 次。课后回收有效问卷 52 份，其中 41 人表示“愿意推荐给朋友”，35 人表示“下课后能在生活中用到”。
+
+出勤数据里有两个与直觉不同的现象。第一，周五晚班的平均到课率只有 56%，明显低于周二和周三的 81%。访谈中，有 9 位学员提到周五要照顾家人或参加聚会，另有 6 位提到晚间公交班次减少。第二，迟到超过二十分钟的学员，后续缺课概率约为准时学员的 2.1 倍；但这些迟到大多集中在第一周的签到和找教室环节，而不是学习兴趣下降。
+
+三、课堂里发生了什么
+手机摄影班之所以受欢迎，一部分原因是作业可以立刻发到班级群里，学员第二天就能看到同伴和老师的反馈。求职表达班的练习需要两人一组，且要准备真实岗位材料；有学员反映，课前准备耗时近一小时，又不好意思让同伴等，于是到第三次课开始出现缺席。表格班的内容相对稳定，到课率保持在 78%，但不少学员希望增加“如何识别公式错误”的练习，而不是只讲函数大全。
+
+还有一个容易被忽略的数字：在 32 位五十岁以上的学员中，完整结课的有 24 人，完课率为 75%，并不低于年轻学员。不过，他们更常使用电话报名，且课后需要纸质讲义。线上问卷的回收样本里，五十岁以上只占 11 份，因此不能仅凭问卷判断这个群体的整体满意度。
+
+四、我们做对和没做好的地方
+做对的地方有三点：把课程固定在同一间亮灯到很晚的教室，减少找路时间；允许缺课后在下一期补同一节，不要求从头再来；每节课只保留一个能带走的作品，让学习结果看得见。课后访谈中，学员最常提到的词是“终于做完一个东西”和“有人一起学”。
+
+没做好的地方同样明确。报名表收集了电话和课程意愿，却没有询问晚间出行方式和是否愿意两人练习，导致求职表达班在开课一周后才调整分组。宣传仍以海报和转发为主，实际上 47 位结课学员中有 29 位来自老朋友介绍，说明口碑比海报有效。签到第一周使用手写表格，重复排队产生了不必要的迟到记录。我们还缺少对“学完后是否继续使用”的三十天回访，现有问卷只能反映结课当天的感受。
+
+五、下一期怎么改
+第一，优先做“同行伙伴”报名选项：允许两人一起报名，并在开课前把需要结伴练习的课程标注清楚。预计这能减少因搭档缺席导致的连锁缺课，尤其针对求职表达班。第二，把周五晚班试点改为周三晚班，保留一个周五班作为对照，连续观察四周到课率，再决定是否取消周五排课。第三，在第一节课增加十分钟“课堂热身”：签到、设备检查、认识同伴一次完成，减少首周因流程混乱产生的迟到。第四，把纸质讲义改为默认提供，线上版作为补充；预算允许时，为没有平板电脑的学员准备一个可借用的共享文件夹。
+
+五、三个学员的变化
+手机摄影班的林阿姨五十四岁，刚报名时只会用手机接电话。第二节课她第一次把菜单栏里的“专业模式”拍给自己看，第四节课交了六张照片，其中一张把小区夜里的路灯拍出了长长的光带。她说自己以前觉得“拍得不好是手机不好”，结课时已经会先擦镜头、再找光线。她没有成为摄影师，但开始在家庭群里发自己拍的菜和花。
+
+表格班的周先生在物流公司做调度，过去每天手工抄三遍运单号。第四次课后，他做了一张能自动汇总本周件数的表，把原先二十分钟的活缩短到五分钟。他最大的困难不是公式，而是分不清自己是不是改对了单元格格式。我们在课堂上增加了“故意做错一次再修好”的环节，后来有七位学员交来了类似的小工具。
+
+求职表达班的陈女士上到第三次时差点退出。她准备好的面试稿被同伴指出“像在背说明书”，第二次练习后仍不敢抬头。老师把她的稿子砍到三句话：做过什么、解决过什么问题、为什么想来。第四次她讲了两分钟，没有得奖，也没有拿到录用通知，但她说自己第一次把话说完整了。她的故事提醒我们，表达课的成果不一定马上体现在求职结果上，也不该只用分数衡量。
+
+这三个人的经历并不代表全部学员。我们只记录了愿意在课堂上分享的片段，没有做长期跟踪，也无法排除本来就更有动力的人更容易被看见。记录这些片段，是为了让下一期在设计课程时记得，所谓“有用”既有看得见的作品，也有一个人重新愿意尝试的瞬间。
+
+六、算一笔成本账
+场地使用街道活动室的现有免费时段，不另付租金；老师由社区工作人员和两位志愿者担任。本期交通与材料补贴共支出 1,860 元，打印、文具、证书和少量茶点合计 740 元，海报印刷花了 260 元。按 47 位结课学员计算，生均直接支出约 61 元。这个数字没有包括工作人员投入的时间，也没有包括设备折旧，因此不能代表完整的项目成本。若下学期报名人数减少到 50 人，而固定支出不变，生均成本会明显上升，招生仍是必须做好的一项基本功。
+
+七、课堂观察记录摘录
+第三周，手机摄影班有 11 人主动留下来帮同伴选片；表格班有 6 人提前十分钟到教室；求职表达班有 4 人课后找老师改稿。教室的投影仪在第二周出现偏色，表格班临时改用两张打印大表讲解，反而有 5 位学员表示“纸上看得更清楚”。我们计划把关键示例默认印成 A4 讲义，每节课不超过两页。另有 3 位学员因为加班缺课两次，后来补课后结课。补课机制解决了到课问题，却让老师重复讲解的成本增加。下一期会把同一节课的补课集中到每月最后一周，并提前公布时间。
+
+八、需要继续确认的问题
+本期的完课率口径把“补课后结课”计为完整结课，下一期需要把补课次数单独记录。三十天回访和真实作品提交率尚未统计，不能据此宣称课程已经带来长期改变。社区工作人员的排班成本也没有完整计入本次复盘，所以现阶段只能判断教学流程是否顺畅，不能判断项目是否值得全年推广。`;
+
+      const els = {
+        form: document.getElementById('relayForm'),
+        docInput: document.getElementById('documentInput'),
+        taskInput: document.getElementById('taskInput'),
+        budgetInput: document.getElementById('budgetInput'),
+        budgetOut: document.getElementById('budgetOut'),
+        docCount: document.getElementById('docCount'),
+        sampleBtn: document.getElementById('sampleBtn'),
+        clearBtn: document.getElementById('clearBtn'),
+        formError: document.getElementById('formError'),
+        emptyState: document.getElementById('emptyState'),
+        resultView: document.getElementById('resultView'),
+        staleNotice: document.getElementById('staleNotice'),
+        relayNav: document.getElementById('relayNav'),
+        promptCard: document.getElementById('promptCard'),
+        cardKicker: document.getElementById('cardKicker'),
+        cardTitle: document.getElementById('cardTitle'),
+        cardMeta: document.getElementById('cardMeta'),
+        cardNote: document.getElementById('cardNote'),
+        promptText: document.getElementById('promptText'),
+        prevBtn: document.getElementById('prevBtn'),
+        nextBtn: document.getElementById('nextBtn'),
+        copyBtn: document.getElementById('copyBtn'),
+        copyStatus: document.getElementById('copyStatus'),
+        genStatus: document.getElementById('genStatus'),
+        outputPanel: document.getElementById('outputPanel'),
+        statRounds: document.getElementById('statRounds'),
+        statSource: document.getElementById('statSource'),
+        statSourceTokens: document.getElementById('statSourceTokens'),
+        statBudget: document.getElementById('statBudget'),
+        statMax: document.getElementById('statMax')
+      };
+
+      let relay = null;
+      let activeIndex = 0;
+      let stale = false;
+      let copied = new Set();
+      let copyResetTimer = null;
+
+      function formatNumber(value) {
+        return Number(value).toLocaleString('en-US');
+      }
+
+      function prefersReducedMotion() {
+        return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      }
+
+      function updateBudgetLabel() {
+        const value = Number(els.budgetInput.value);
+        els.budgetOut.textContent = formatNumber(value) + ' token';
+        els.budgetInput.setAttribute('aria-valuetext', '每轮约 ' + formatNumber(value) + ' token');
+      }
+
+      function updateCounts() {
+        const raw = els.docInput.value;
+        els.docCount.replaceChildren(
+          document.createTextNode('当前 '),
+          Object.assign(document.createElement('b'), { textContent: formatNumber(raw.length) }),
+          document.createTextNode(' 字符 · 约 '),
+          Object.assign(document.createElement('b'), { textContent: formatNumber(estimateTokens(raw)) }),
+          document.createTextNode(' token')
+        );
+        els.docCount.setAttribute('aria-label', '当前 ' + formatNumber(raw.length) + ' 字符，约 ' + formatNumber(estimateTokens(raw)) + ' token');
+      }
+
+      function markStale() {
+        if (!relay || stale) return;
+        stale = true;
+        els.staleNotice.hidden = false;
+        renderNav();
+        renderCard();
+      }
+
+      function addNavNode(index, number, label, sub) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'relay-node';
+        btn.dataset.step = String(index);
+        if (index === activeIndex) btn.classList.add('is-active');
+        if (copied.has(index)) btn.classList.add('is-copied');
+        if (index === activeIndex) btn.setAttribute('aria-current', 'step');
+        btn.setAttribute('aria-label', label + (index === activeIndex ? '，当前' : '') + (copied.has(index) ? '，已复制' : ''));
+
+        const num = document.createElement('span');
+        num.className = 'node-num';
+        num.setAttribute('aria-hidden', 'true');
+        num.textContent = number;
+
+        const text = document.createElement('span');
+        text.className = 'node-text';
+        const strong = document.createElement('b');
+        strong.textContent = label;
+        const small = document.createElement('small');
+        small.textContent = sub;
+        text.append(strong, small);
+
+        const check = document.createElement('span');
+        check.className = 'check';
+        check.setAttribute('aria-hidden', 'true');
+        check.textContent = '✓';
+
+        btn.append(num, text, check);
+        btn.addEventListener('click', function () {
+          activeIndex = index;
+          els.copyStatus.textContent = '';
+          els.copyStatus.classList.remove('is-error');
+          renderNav();
+          renderCard();
+        });
+        els.relayNav.appendChild(btn);
+      }
+
+      function renderNav() {
+        if (!relay) return;
+        els.relayNav.replaceChildren();
+        relay.rounds.forEach(function (round, index) {
+          addNavNode(index, String(round.index), '第 ' + round.index + ' 轮', '字符 ' + (round.start + 1) + '–' + round.end);
+        });
+        addNavNode(relay.rounds.length, '合', '汇总', '收束成最终结果');
+      }
+
+      function renderCard() {
+        if (!relay) return;
+        const isMerge = activeIndex === relay.rounds.length;
+        const item = isMerge
+          ? { prompt: relay.mergePrompt, promptTokens: relay.mergePromptTokens }
+          : relay.rounds[activeIndex];
+
+        els.promptCard.classList.toggle('is-stale', stale);
+        els.copyBtn.classList.remove('is-success');
+        els.cardKicker.textContent = isMerge ? '最后一步 · 汇总' : '第 ' + item.index + ' / ' + item.total + ' 轮';
+        els.cardTitle.textContent = isMerge
+          ? '把 ' + relay.rounds.length + ' 轮笔记收成最终结果'
+          : '把下面这条发给 AI';
+        els.cardMeta.textContent = isMerge
+          ? '汇总提示词 · 约 ' + formatNumber(item.promptTokens) + ' token'
+          : '原文字符 ' + (item.start + 1) + '–' + item.end + ' · 本轮约 ' + formatNumber(item.promptTokens) + ' / ' + formatNumber(relay.budgetTokens) + ' token';
+        els.cardNote.textContent = isMerge
+          ? '等最后一轮笔记返回后，在同一个对话里发送这一条；不要新开对话。'
+          : (relay.rounds.length === 1
+              ? '在同一个对话里发送这一条；等 AI 交完本轮笔记，再去汇总。'
+              : '在同一个对话里按顺序发送；这是第 ' + item.index + ' 条，等笔记返回再走下一轮。');
+        els.promptText.textContent = item.prompt;
+
+        els.prevBtn.disabled = activeIndex === 0;
+        els.nextBtn.disabled = isMerge;
+        els.nextBtn.textContent = activeIndex === relay.rounds.length - 1 ? '去汇总 →' : '下一轮 →';
+
+        els.copyBtn.disabled = stale;
+        if (stale) {
+          els.copyBtn.textContent = '请先重新生成';
+        } else if (copied.has(activeIndex)) {
+          els.copyBtn.textContent = isMerge ? '再复制一次汇总' : '再复制这一轮';
+        } else {
+          els.copyBtn.textContent = isMerge ? '复制汇总提示词' : '复制这一轮';
+        }
+      }
+
+      function renderResult() {
+        const stats = relay.stats;
+        els.statRounds.textContent = formatNumber(stats.rounds) + ' 轮 + 1 汇总';
+        els.statSource.textContent = formatNumber(stats.sourceChars) + ' 字符';
+        els.statSourceTokens.textContent = formatNumber(stats.sourceTokens) + ' token';
+        els.statBudget.textContent = formatNumber(relay.budgetTokens) + ' token';
+        els.statMax.textContent = formatNumber(stats.maxPromptTokens) + ' token';
+        els.emptyState.hidden = true;
+        els.resultView.hidden = false;
+        els.staleNotice.hidden = !stale;
+        renderNav();
+        renderCard();
+      }
+
+      function generate() {
+        els.formError.textContent = '';
+        const documentText = els.docInput.value;
+        const task = els.taskInput.value;
+        const budgetTokens = Number.parseInt(els.budgetInput.value, 10);
+
+        if (!documentText.trim()) {
+          els.formError.textContent = '先贴上要共读的原文，再生成接力单。';
+          els.docInput.focus();
+          return;
+        }
+        if (!task.trim()) {
+          els.formError.textContent = '写一句共读目标：读完这份材料，你想得到什么？';
+          els.taskInput.focus();
+          return;
+        }
+
+        try {
+          relay = buildRelay({ document: documentText, task: task, budgetTokens: budgetTokens });
+        } catch (error) {
+          els.formError.textContent = error && error.message ? error.message : '生成失败，请检查输入后再试。';
+          els.budgetInput.focus();
+          return;
+        }
+
+        activeIndex = 0;
+        copied = new Set();
+        stale = false;
+        els.copyStatus.textContent = '';
+        els.copyStatus.classList.remove('is-error');
+        renderResult();
+        els.genStatus.textContent = '已生成 ' + relay.rounds.length + ' 轮接力单和 1 条汇总提示词，预算约 ' + relay.budgetTokens + ' token。';
+
+        if (window.matchMedia && window.matchMedia('(max-width: 1040px)').matches) {
+          els.outputPanel.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
+        }
+      }
+
+      async function copyText(text) {
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            let timer = null;
+            await Promise.race([
+              navigator.clipboard.writeText(text),
+              new Promise(function (_, reject) {
+                timer = setTimeout(function () { reject(new Error('clipboard timeout')); }, 900);
+              })
+            ]).finally(function () { clearTimeout(timer); });
+            return true;
+          }
+        } catch (error) {
+          // 权限被拒、超时或非安全上下文时，退回 execCommand。
+        }
+        try {
+          const temp = document.createElement('textarea');
+          temp.value = text;
+          temp.setAttribute('readonly', '');
+          temp.style.position = 'fixed';
+          temp.style.top = '0';
+          temp.style.left = '-9999px';
+          document.body.appendChild(temp);
+          temp.focus();
+          temp.select();
+          temp.setSelectionRange(0, text.length);
+          const ok = document.execCommand('copy');
+          temp.remove();
+          return ok;
+        } catch (error) {
+          return false;
+        }
+      }
+
+      async function handleCopy() {
+        if (!relay || stale) return;
+        const indexAtCopy = activeIndex;
+        const isMerge = indexAtCopy === relay.rounds.length;
+        const label = isMerge ? '汇总提示词' : '第 ' + (indexAtCopy + 1) + ' 轮';
+        const text = isMerge ? relay.mergePrompt : relay.rounds[indexAtCopy].prompt;
+        const ok = await copyText(text);
+        if (!ok) {
+          els.copyStatus.textContent = '浏览器没有允许自动复制。请点上方提示词框，按 Ctrl/Cmd+A 全选后手动复制。';
+          els.copyStatus.classList.add('is-error');
+          return;
+        }
+
+        copied.add(indexAtCopy);
+        els.copyStatus.classList.remove('is-error');
+        els.copyStatus.textContent = isMerge
+          ? '已复制汇总提示词。回到同一个 AI 对话发送；等各轮笔记都返回后再用它收束。'
+          : '已复制' + label + '。回到同一个 AI 对话粘贴发送，等笔记返回再走下一轮。';
+
+        if (activeIndex === indexAtCopy) {
+          renderNav();
+          renderCard();
+          els.copyBtn.textContent = '已复制 ✓';
+          els.copyBtn.classList.add('is-success');
+          if (copyResetTimer) clearTimeout(copyResetTimer);
+          copyResetTimer = setTimeout(function () {
+            if (activeIndex === indexAtCopy && relay && !stale) renderCard();
+          }, 1800);
+        }
+      }
+
+      function loadSample() {
+        els.docInput.value = SAMPLE_DOC;
+        els.taskInput.value = SAMPLE_TASK;
+        els.budgetInput.value = String(DEFAULT_BUDGET);
+        updateBudgetLabel();
+        updateCounts();
+        generate();
+      }
+
+      function clearAll() {
+        els.docInput.value = '';
+        els.taskInput.value = '';
+        els.budgetInput.value = String(DEFAULT_BUDGET);
+        relay = null;
+        activeIndex = 0;
+        stale = false;
+        copied = new Set();
+        if (copyResetTimer) clearTimeout(copyResetTimer);
+        els.formError.textContent = '';
+        els.copyStatus.textContent = '';
+        els.copyStatus.classList.remove('is-error');
+        els.staleNotice.hidden = true;
+        els.emptyState.hidden = false;
+        els.resultView.hidden = true;
+        els.genStatus.textContent = '';
+        updateBudgetLabel();
+        updateCounts();
+        els.docInput.focus();
+      }
+
+      els.form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        generate();
+      });
+      els.sampleBtn.addEventListener('click', loadSample);
+      els.clearBtn.addEventListener('click', clearAll);
+      els.prevBtn.addEventListener('click', function () {
+        if (!relay || activeIndex === 0) return;
+        activeIndex -= 1;
+        els.copyStatus.textContent = '';
+        els.copyStatus.classList.remove('is-error');
+        renderNav();
+        renderCard();
+      });
+      els.nextBtn.addEventListener('click', function () {
+        if (!relay || activeIndex >= relay.rounds.length) return;
+        activeIndex += 1;
+        els.copyStatus.textContent = '';
+        els.copyStatus.classList.remove('is-error');
+        renderNav();
+        renderCard();
+      });
+      els.copyBtn.addEventListener('click', handleCopy);
+
+      [els.docInput, els.taskInput].forEach(function (input) {
+        input.addEventListener('input', function () {
+          updateCounts();
+          markStale();
+        });
+        input.addEventListener('keydown', function (event) {
+          if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+            event.preventDefault();
+            generate();
+          }
+        });
+      });
+      els.budgetInput.addEventListener('input', function () {
+        updateBudgetLabel();
+        markStale();
+      });
+
+      updateBudgetLabel();
+      updateCounts();
+    })();
+  </script>
+</body>
+</html>
