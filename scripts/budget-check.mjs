@@ -19,7 +19,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const statePath = path.join(repoRoot, '.budget.local.json');
+const statePath = process.env.BUDGET_STATE_PATH || path.join(repoRoot, '.budget.local.json');
 const ledgerPath = process.env.DSH_COST_LEDGER
   || path.join(process.env.DSH_HOME || path.join(os.homedir(), '.dsh'), 'storages', 'cost-meter', 'ledger.json');
 
