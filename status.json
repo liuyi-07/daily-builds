@@ -1,17 +1,17 @@
 {
   "state": "running",
-  "stage": "research",
+  "stage": "build",
   "date": "2026-12-20",
   "kind": "small",
   "theme": "AI 上下文与提示词工具",
-  "message": "调研：长文档投喂工具已有分段器，正在收窄到多轮共读接力",
-  "project": null,
+  "message": "定题：长文共读接力——把长文排成逐轮提示词，让聊天 AI 读完再汇总",
+  "project": "projects/2026-12-20-longdoc-reading-relay/",
   "startedAt": "2026-12-20T18:10:21+08:00",
-  "updatedAt": "2026-12-20T18:11:03+08:00",
+  "updatedAt": "2026-12-20T18:11:42+08:00",
   "budget": {
     "capCny": 3,
-    "spentCny": 0.039611,
-    "remainingCny": 2.960389,
+    "spentCny": 0.04512,
+    "remainingCny": 2.95488,
     "status": "OK",
     "pricingPhase": "offPeak",
     "checkedAt": "2026-12-20 18:11 +08"
