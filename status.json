@@ -1,17 +1,19 @@
 {
-  "state": "idle",
-  "stage": "waiting",
-  "date": null,
-  "kind": null,
+  "state": "running",
+  "stage": "start",
+  "date": "2026-12-20",
+  "kind": "small",
   "theme": "AI 上下文与提示词工具",
-  "message": "等待今天 18:10 第一次自动开工：先调研，再选题，验证通过才发布。",
+  "message": "开工：AI 上下文与提示词工具，先调研再选题",
   "project": null,
-  "startedAt": null,
-  "updatedAt": "2026-12-20T12:29:46+08:00",
+  "startedAt": "2026-12-20T18:10:21+08:00",
+  "updatedAt": "2026-12-20T18:10:21+08:00",
   "budget": {
-    "capCny": 0,
+    "capCny": 3,
     "spentCny": 0,
-    "remainingCny": 0,
-    "status": "OK"
+    "remainingCny": 3,
+    "status": "OK",
+    "pricingPhase": "offPeak",
+    "checkedAt": "2026-12-20 18:10 +08"
   }
 }
