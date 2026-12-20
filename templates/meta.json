@@ -3,10 +3,18 @@
   "slug": "kebab-slug",
   "kind": "small",
   "date": "YYYY-MM-DD",
+  "theme": "AI 上下文与提示词工具",
+  "audience": "具体到某一类人",
+  "category": "context",
   "status": "shipped",
-  "summary": "一句话：为谁解决什么麻烦",
+  "summary": "一句话：给谁解决什么麻烦",
+  "before": "以前要怎么做",
+  "after": "现在打开页面做什么",
   "howToUse": "在线地址或本地运行方式",
-  "tags": ["productivity"],
+  "tags": ["ai", "productivity"],
+  "research": [
+    { "name": "已有方案名", "url": "https://...", "gap": "它没覆盖/不好用的点" }
+  ],
   "verifiedBy": "写清真实验证方式与结果",
   "costCny": 0
 }
