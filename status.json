@@ -1,19 +1,19 @@
 {
-  "state": "running",
-  "stage": "publish",
+  "state": "shipped",
+  "stage": "done",
   "date": "2026-12-20",
   "kind": "small",
   "theme": "AI 上下文与提示词工具",
-  "message": "验证通过：11 项引擎测试、11 项脚本测试全过，正在发布长文共读接力",
+  "message": "已发布：长文共读接力——把长文排成逐轮提示词，每轮交同一份笔记，最后一条汇总收束",
   "project": "projects/2026-12-20-longdoc-reading-relay/",
   "startedAt": "2026-12-20T18:10:21+08:00",
-  "updatedAt": "2026-12-20T18:19:57+08:00",
+  "updatedAt": "2026-12-20T18:20:25+08:00",
   "budget": {
     "capCny": 3,
-    "spentCny": 0.758593,
-    "remainingCny": 2.241407,
+    "spentCny": 0.784463,
+    "remainingCny": 2.215537,
     "status": "OK",
     "pricingPhase": "offPeak",
-    "checkedAt": "2026-12-20 18:19 +08"
+    "checkedAt": "2026-12-20 18:20 +08"
   }
 }
