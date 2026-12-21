@@ -1,19 +1,19 @@
 {
   "state": "running",
-  "stage": "research",
+  "stage": "build",
   "date": "2026-12-21",
   "kind": "small",
   "theme": "AI 上下文与提示词工具",
-  "message": "调研：会议转写稿的待办抽取与历史会话交接，哪个更缺一个轻量工具",
-  "project": null,
+  "message": "定题：待办验真台——把聊天 AI 从会议转写稿里抽出的待办贴回来，逐条核对原话与时间戳",
+  "project": "projects/2026-12-21-action-quote-checker/",
   "startedAt": "2026-12-21T18:10:19+08:00",
-  "updatedAt": "2026-12-21T18:10:32+08:00",
+  "updatedAt": "2026-12-21T18:13:14+08:00",
   "budget": {
     "capCny": 3,
-    "spentCny": 0.017099,
-    "remainingCny": 2.982901,
+    "spentCny": 0.129113,
+    "remainingCny": 2.870887,
     "status": "OK",
     "pricingPhase": "offPeak",
-    "checkedAt": "2026-12-21 18:10 +08"
+    "checkedAt": "2026-12-21 18:13 +08"
   }
 }
