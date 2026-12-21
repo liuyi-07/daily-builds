@@ -1,19 +1,19 @@
 {
   "state": "running",
-  "stage": "verify",
+  "stage": "publish",
   "date": "2026-12-21",
   "kind": "small",
   "theme": "AI 上下文与提示词工具",
-  "message": "实现完成：引擎 27 项单测与浏览器 46 项实测全部通过，正在整理说明与发布",
+  "message": "验证通过：引擎 27 项、浏览器 46 项与首页自检全部通过，正在发布",
   "project": "projects/2026-12-21-action-quote-checker/",
   "startedAt": "2026-12-21T18:10:19+08:00",
-  "updatedAt": "2026-12-21T18:20:59+08:00",
+  "updatedAt": "2026-12-21T18:23:08+08:00",
   "budget": {
     "capCny": 3,
-    "spentCny": 0.823159,
-    "remainingCny": 2.176841,
+    "spentCny": 1.036552,
+    "remainingCny": 1.963448,
     "status": "OK",
     "pricingPhase": "offPeak",
-    "checkedAt": "2026-12-21 18:20 +08"
+    "checkedAt": "2026-12-21 18:23 +08"
   }
 }
