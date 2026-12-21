@@ -1,17 +1,17 @@
 {
   "state": "running",
-  "stage": "start",
+  "stage": "research",
   "date": "2026-12-21",
   "kind": "small",
   "theme": "AI 上下文与提示词工具",
-  "message": "开工：AI 上下文与提示词工具，先调研再选题",
+  "message": "调研：会议转写稿的待办抽取与历史会话交接，哪个更缺一个轻量工具",
   "project": null,
   "startedAt": "2026-12-21T18:10:19+08:00",
-  "updatedAt": "2026-12-21T18:10:19+08:00",
+  "updatedAt": "2026-12-21T18:10:32+08:00",
   "budget": {
     "capCny": 3,
-    "spentCny": 0,
-    "remainingCny": 3,
+    "spentCny": 0.017099,
+    "remainingCny": 2.982901,
     "status": "OK",
     "pricingPhase": "offPeak",
     "checkedAt": "2026-12-21 18:10 +08"
