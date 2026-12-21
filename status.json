@@ -1,19 +1,19 @@
 {
   "state": "running",
-  "stage": "build",
+  "stage": "verify",
   "date": "2026-12-21",
   "kind": "small",
   "theme": "AI 上下文与提示词工具",
-  "message": "定题：待办验真台——把聊天 AI 从会议转写稿里抽出的待办贴回来，逐条核对原话与时间戳",
+  "message": "实现完成：引擎 27 项单测与浏览器 46 项实测全部通过，正在整理说明与发布",
   "project": "projects/2026-12-21-action-quote-checker/",
   "startedAt": "2026-12-21T18:10:19+08:00",
-  "updatedAt": "2026-12-21T18:13:14+08:00",
+  "updatedAt": "2026-12-21T18:20:59+08:00",
   "budget": {
     "capCny": 3,
-    "spentCny": 0.129113,
-    "remainingCny": 2.870887,
+    "spentCny": 0.823159,
+    "remainingCny": 2.176841,
     "status": "OK",
     "pricingPhase": "offPeak",
-    "checkedAt": "2026-12-21 18:13 +08"
+    "checkedAt": "2026-12-21 18:20 +08"
   }
 }
