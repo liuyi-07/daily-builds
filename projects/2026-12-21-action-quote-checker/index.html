@@ -1,0 +1,1089 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>待办验真台 · AI 记的待办，先对回原话</title>
+  <meta name="description" content="把聊天 AI 从会议转写稿里抽出的待办表贴回来，逐条核对原话、时间戳、负责人、截止和承诺类型。免登录，全部在浏览器本机完成。">
+  <style>
+    :root {
+      --paper: #f1ede2;
+      --sheet: #faf7ed;
+      --sheet-2: #f5f0e2;
+      --ink: #14282d;
+      --ink-2: #1c373e;
+      --muted: #5a6d6c;
+      --line: #d4cfbe;
+      --line-strong: #b3ad9b;
+      --red: #bf3f2c;
+      --red-deep: #9c3021;
+      --yellow: #efd06b;
+      --green: #206b51;
+      --amber: #996615;
+      --serif: "Songti SC", "STZhongsong", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif;
+      --sans: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+      --mono: "SFMono-Regular", "Cascadia Mono", Consolas, "Liberation Mono", Menlo, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 16px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+    ::selection { background: var(--yellow); color: var(--ink); }
+    button, textarea { font: inherit; }
+    button { touch-action: manipulation; }
+    a { color: inherit; }
+    .shell { width: min(1180px, calc(100% - 56px)); margin-inline: auto; }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+    }
+    .skip-link {
+      position: absolute; top: -70px; left: 12px; z-index: 100;
+      padding: 10px 16px; background: var(--yellow); color: var(--ink);
+      font-weight: 700; text-decoration: none; border: 1px solid var(--ink);
+    }
+    .skip-link:focus { top: 12px; }
+    .noscript-warning {
+      margin: 0; padding: 12px 20px; background: #f7e3dc; color: #7b2419;
+      text-align: center; font-size: 14px; font-weight: 700;
+    }
+
+    /* Top bar */
+    .topbar { background: var(--ink); color: #f4efe2; }
+    .topbar .shell {
+      min-height: 64px; display: flex; align-items: center;
+      justify-content: space-between; gap: 16px 24px; flex-wrap: wrap;
+      padding-block: 11px;
+    }
+    .brand { display: inline-flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; }
+    .brand-mark {
+      width: 36px; height: 36px; display: grid; place-items: center;
+      border: 1.5px solid var(--yellow); color: var(--yellow);
+      font-family: var(--serif); font-size: 22px; font-weight: 900; line-height: 1;
+      box-shadow: inset 0 0 0 2px var(--ink), inset 0 0 0 3px rgba(239, 208, 107, .42);
+    }
+    .brand-name { font-family: var(--serif); font-size: 19px; font-weight: 700; letter-spacing: .12em; }
+    .topbar-note {
+      display: inline-flex; align-items: center; gap: 8px;
+      margin: 0; color: #c3d1cf; font-size: 12.5px; letter-spacing: .06em;
+    }
+    .topbar-note .dot {
+      width: 6px; height: 6px; flex: 0 0 6px; border-radius: 50%;
+      background: #80d4a9; box-shadow: 0 0 0 3px rgba(128, 212, 169, .15);
+    }
+
+    /* Hero */
+    .hero {
+      position: relative; overflow: hidden; border-bottom: 1px solid var(--line);
+      background-color: var(--paper);
+      background-image: repeating-linear-gradient(0deg, transparent 0, transparent 39px, rgba(20, 40, 45, .05) 39px, rgba(20, 40, 45, .05) 40px);
+    }
+    .hero::after {
+      content: "原话"; position: absolute; right: -12px; bottom: -66px; z-index: 0;
+      color: rgba(20, 40, 45, .032); font-family: var(--serif); font-size: 290px;
+      font-weight: 900; line-height: 1; letter-spacing: -.06em; pointer-events: none; user-select: none;
+    }
+    .hero-inner {
+      position: relative; z-index: 1; display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(300px, .75fr);
+      gap: clamp(36px, 5.5vw, 72px); align-items: end;
+      padding-top: clamp(48px, 7vw, 94px); padding-bottom: clamp(48px, 6vw, 82px);
+    }
+    .eyebrow {
+      display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
+      margin: 0 0 24px; color: var(--muted);
+      font-family: var(--mono); font-size: 11.5px; font-weight: 700; letter-spacing: .15em;
+    }
+    .eyebrow-rule { width: 42px; height: 1px; background: var(--ink); }
+    h1 {
+      margin: 0; font-family: var(--serif); font-weight: 900;
+      font-size: clamp(50px, 7.3vw, 104px); line-height: 1.12; letter-spacing: -.045em;
+    }
+    h1 em {
+      display: inline-block; padding: 0 .05em; margin: 0 -.05em;
+      font-style: normal; color: var(--red); white-space: nowrap;
+      background: linear-gradient(transparent 73%, var(--yellow) 73%, var(--yellow) 95%, transparent 95%);
+    }
+    .hero-lede {
+      max-width: 700px; margin: 32px 0 0; color: #30474c;
+      font-size: clamp(16.5px, 1.5vw, 19px); line-height: 1.9;
+    }
+    .hero-lede strong { color: var(--ink); font-weight: 700; border-bottom: 1.5px solid var(--red); padding-bottom: 2px; }
+    .hero-aside {
+      position: relative; padding: 30px 28px 14px; background: rgba(250, 247, 237, .86);
+      border: 1px solid var(--line-strong); border-top: 4px solid var(--ink);
+      box-shadow: 10px 10px 0 rgba(20, 40, 45, .07);
+    }
+    .aside-folio {
+      position: absolute; top: -16px; right: 18px; padding: 3px 10px;
+      background: var(--ink); color: var(--yellow);
+      font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .14em;
+    }
+    .aside-kicker { margin: 0 0 8px; font-family: var(--serif); font-size: 17px; font-weight: 700; }
+    .hero-steps { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+    .hero-steps li { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 12px; padding: 14px 0; border-top: 1px solid var(--line); }
+    .hero-steps li > span { color: var(--red); font-family: var(--serif); font-size: 21px; font-weight: 900; line-height: 1.35; }
+    .hero-steps b { display: block; margin-bottom: 2px; font-size: 14.5px; }
+    .hero-steps p { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.7; }
+
+    /* Shared section headings */
+    .section-kicker {
+      display: flex; align-items: center; gap: 10px; margin: 0 0 11px;
+      color: var(--red); font-family: var(--mono); font-size: 11.5px; font-weight: 700;
+      letter-spacing: .13em; text-transform: uppercase;
+    }
+    .kicker-num {
+      display: inline-grid; place-items: center; width: 25px; height: 22px;
+      border: 1px solid currentColor; font-family: var(--serif); font-size: 13px; letter-spacing: 0;
+    }
+    .section-head {
+      display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap;
+      gap: 16px 40px; margin-bottom: 30px;
+    }
+    .section-head h2, .results-head h2, .limits h2 {
+      margin: 0; font-family: var(--serif); font-weight: 900;
+      font-size: clamp(36px, 4.2vw, 54px); line-height: 1.22; letter-spacing: -.025em;
+    }
+    .section-desc { max-width: 430px; margin: 0 0 5px; color: var(--muted); font-size: 14px; line-height: 1.85; }
+
+    /* Workbench */
+    .bench { padding-top: clamp(56px, 7vw, 92px); padding-bottom: 64px; }
+    .input-grid { display: grid; grid-template-columns: 1.06fr .94fr; gap: 22px; align-items: stretch; }
+    .paper-card {
+      position: relative; min-width: 0; display: flex; flex-direction: column;
+      padding: 22px 22px 14px; background: var(--sheet);
+      border: 1px solid var(--line-strong); border-top: 3px solid var(--ink);
+      box-shadow: 8px 8px 0 rgba(20, 40, 45, .065);
+    }
+    .paper-card--claim { border-top-color: var(--red); }
+    .card-topline {
+      display: flex; align-items: center; gap: 10px; color: var(--muted);
+      font-family: var(--mono); font-size: 10.5px; font-weight: 700; letter-spacing: .12em;
+    }
+    .card-step {
+      display: inline-grid; place-items: center; width: 28px; height: 28px;
+      border: 1px solid var(--ink); color: var(--ink);
+      font-family: var(--serif); font-size: 14px; font-weight: 900; letter-spacing: 0;
+    }
+    .paper-card--claim .card-step { border-color: var(--red); color: var(--red); }
+    .card-tag {
+      margin-left: auto; padding: 1px 9px; border: 1px solid var(--line-strong); border-radius: 999px;
+      color: var(--muted); font-family: var(--sans); font-size: 11px; font-weight: 600; letter-spacing: .04em;
+    }
+    .card-title-row {
+      display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap;
+      gap: 5px 18px; margin: 14px 0 10px;
+    }
+    .card-title-row label { font-family: var(--serif); font-size: 24px; font-weight: 900; line-height: 1.3; }
+    .card-hint { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+    .paper-card textarea {
+      display: block; flex: 1; width: 100%; min-height: 325px; resize: vertical;
+      margin: 0; padding: 16px 17px; border: 1px solid #d3ccb8; border-radius: 0;
+      background: #f6f1e3; color: var(--ink);
+      font-family: var(--mono); font-size: 13px; line-height: 1.8; tab-size: 2;
+      box-shadow: inset 0 1px 4px rgba(20, 40, 45, .06);
+      outline: none; scrollbar-color: var(--line-strong) #eee8d8;
+    }
+    .paper-card textarea::placeholder { color: #858878; }
+    .paper-card textarea:focus-visible {
+      border-color: var(--ink); background: #faf5e7;
+      box-shadow: 0 0 0 3px rgba(20, 40, 45, .14), inset 0 1px 4px rgba(20, 40, 45, .06);
+    }
+    .card-foot {
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 14px;
+      padding-top: 9px; color: var(--muted); font-family: var(--mono); font-size: 10.5px;
+      line-height: 1.6; letter-spacing: .03em;
+    }
+
+    .action-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 12px; margin-top: 26px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+      min-height: 46px; padding: 12px 18px; border: 1px solid transparent; border-radius: 0;
+      background: transparent; color: var(--ink); cursor: pointer;
+      font-family: var(--sans); font-size: 14px; font-weight: 700; line-height: 1.3;
+      transition: background .18s ease, color .18s ease, transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+    }
+    .btn:focus-visible, textarea:focus-visible, .prompt-box summary:focus-visible { outline: 3px solid #22617a; outline-offset: 3px; }
+    .btn:disabled { opacity: .4; cursor: not-allowed; transform: none !important; }
+    .btn--primary {
+      min-height: 54px; padding: 0 24px; background: var(--ink); color: #fff7e8;
+      border-color: var(--ink); box-shadow: 0 4px 0 var(--yellow);
+      font-size: 16px; letter-spacing: .02em;
+    }
+    .btn--primary:hover:not(:disabled) { background: #1d3c43; transform: translateY(-1px); box-shadow: 0 5px 0 var(--yellow); }
+    .btn--primary:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 2px 0 var(--yellow); }
+    .btn-arrow { margin-left: 4px; color: var(--yellow); font-family: var(--serif); font-size: 21px; line-height: 1; }
+    .btn--outline { border-color: var(--ink); background: rgba(250, 247, 237, .42); }
+    .btn--outline:hover:not(:disabled) { background: var(--ink); color: var(--sheet); }
+    .btn--text { padding-inline: 9px; color: var(--muted); font-weight: 600; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 4px; }
+    .btn--text:hover:not(:disabled) { color: var(--ink); text-decoration-color: var(--ink); }
+    .privacy-note { display: flex; align-items: center; gap: 8px; margin: 0 0 0 auto; color: var(--muted); font-size: 12px; line-height: 1.6; }
+    .privacy-note::before { content: ""; flex: 0 0 7px; width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+    .form-error {
+      margin-top: 16px; padding: 13px 16px; border-left: 3px solid var(--red);
+      background: #f7e3dc; color: #7b2419; font-size: 14px; line-height: 1.7;
+    }
+
+    .prompt-box { margin-top: 18px; border: 1px dashed var(--line-strong); background: rgba(250, 247, 237, .48); scroll-margin-top: 24px; }
+    .prompt-box summary {
+      display: flex; align-items: center; gap: 12px; padding: 13px 16px; cursor: pointer;
+      color: #3c5154; font-size: 13.5px; line-height: 1.7; list-style: none;
+    }
+    .prompt-box summary::-webkit-details-marker { display: none; }
+    .prompt-plus {
+      display: inline-flex; flex: 0 0 22px; align-items: center; justify-content: center;
+      width: 22px; height: 22px; border: 1px solid var(--ink); color: var(--ink);
+      font-family: var(--mono); font-size: 16px; font-weight: 700; line-height: 1;
+      transition: transform .2s ease;
+    }
+    .prompt-box[open] .prompt-plus { transform: rotate(45deg); }
+    .prompt-box summary b { color: var(--ink); }
+    .prompt-meta { margin-left: auto; color: var(--muted); font-family: var(--mono); font-size: 10.5px; white-space: nowrap; }
+    .prompt-body { padding: 16px 16px 16px 50px; border-top: 1px dashed var(--line); }
+    .prompt-body p { margin: 0 0 12px; color: var(--muted); font-size: 13px; line-height: 1.75; }
+    .prompt-body pre {
+      max-height: 260px; margin: 0 0 12px; padding: 15px 16px; overflow: auto;
+      border: 1px solid #2d494e; background: var(--ink); color: #ece7d6;
+      font-family: var(--mono); font-size: 12px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2;
+    }
+    .btn--small { min-height: 40px; padding: 10px 15px; border-color: var(--ink); font-size: 13px; }
+
+    /* Results */
+    .results {
+      scroll-margin-top: 16px; padding: clamp(56px, 7vw, 88px) 0;
+      color: #f3eee0; background-color: #12252b;
+      background-image: linear-gradient(rgba(255, 255, 255, .025) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .02) 1px, transparent 1px);
+      background-size: 44px 44px; border-top: 4px solid var(--red);
+    }
+    .results .section-kicker { color: var(--yellow); }
+    .results-head { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 16px 26px; margin-bottom: 30px; }
+    .results-head h2 { color: #fbf5e8; }
+    .results .btn:focus-visible { outline-color: var(--yellow); }
+    .btn--on-dark { min-height: 46px; border-color: #dfd4a7; background: transparent; color: #fbf5e8; }
+    .btn--on-dark:hover:not(:disabled) { background: #fbf5e8; color: var(--ink); }
+    .stale-note { margin-bottom: 18px; padding: 11px 16px; border-left: 4px solid #8f4a15; background: var(--yellow); color: #2c2a17; font-size: 13.5px; font-weight: 700; line-height: 1.7; }
+    .summary {
+      display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); align-items: stretch;
+      gap: 28px 36px; margin-bottom: 24px; padding: 26px 0;
+      border-top: 1px solid rgba(239, 231, 207, .25); border-bottom: 1px solid rgba(239, 231, 207, .25);
+    }
+    .summary-kicker { margin: 0 0 9px; color: #a9bfbe; font-family: var(--mono); font-size: 10.5px; font-weight: 700; letter-spacing: .12em; }
+    .summary-headline {
+      margin: 0 0 10px; color: #fff7e5; font-family: var(--serif);
+      font-size: clamp(25px, 2.6vw, 34px); font-weight: 800; line-height: 1.35;
+    }
+    .summary-caveat { max-width: 560px; margin: 0; color: #b8cac8; font-size: 13px; line-height: 1.8; }
+    .count-board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-self: center; border-left: 1px solid rgba(239, 231, 207, .2); }
+    .count { min-width: 0; padding: 4px 20px; border-right: 1px solid rgba(239, 231, 207, .13); }
+    .count:last-child { border-right: 0; padding-right: 0; }
+    .count-label { display: flex; align-items: center; gap: 7px; color: #c3d0cd; font-size: 12px; line-height: 1.5; }
+    .count-label::before { content: ""; flex: 0 0 6px; width: 6px; height: 6px; margin-top: -1px; border-radius: 50%; }
+    .count--ready { --tone: #91d6b4; }
+    .count--review { --tone: #f1d17d; }
+    .count--blocked { --tone: #ff9e8f; }
+    .count--ready .count-label::before { background: #91d6b4; }
+    .count--review .count-label::before { background: #f1d17d; }
+    .count--blocked .count-label::before { background: #ff9e8f; }
+    .count strong { display: block; margin-top: 4px; color: var(--tone); font-family: var(--serif); font-size: clamp(38px, 4vw, 52px); font-weight: 900; line-height: 1.15; letter-spacing: .01em; font-variant-numeric: tabular-nums; }
+    .count small { display: block; margin-top: 3px; color: #9eb3b1; font-size: 11px; white-space: nowrap; }
+    .empty-result {
+      max-width: 780px; margin: 0 auto; padding: 30px 34px; border-left: 6px solid var(--yellow);
+      background: var(--sheet); color: var(--ink); box-shadow: 0 20px 38px -28px rgba(0, 0, 0, .85);
+    }
+    .empty-result h3 { margin: 0 0 8px; font-family: var(--serif); font-size: 26px; font-weight: 900; line-height: 1.4; }
+    .empty-result p { margin: 0; color: #344b50; font-size: 14px; line-height: 1.85; }
+    .result-list { display: grid; gap: 16px; }
+    .result {
+      --tone: var(--green); position: relative; display: grid; grid-template-columns: 58px minmax(0, 1fr);
+      min-width: 0; padding: 23px 26px 23px 16px; background: var(--sheet); color: var(--ink);
+      border: 1px solid #d6ceba; border-left: 6px solid var(--tone);
+      box-shadow: 0 20px 38px -28px rgba(0, 0, 0, .85);
+      animation: rise .34s ease both;
+    }
+    .result--ready { --tone: #206b51; }
+    .result--review { --tone: #996615; }
+    .result--blocked { --tone: #b33a2b; }
+    @keyframes rise { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: translateY(0); } }
+    .result-index {
+      padding-top: 2px; border-right: 1px solid var(--line); color: #898a78;
+      font-family: var(--serif); font-size: 29px; font-weight: 900; line-height: 1.15;
+      letter-spacing: -.02em; text-align: center; font-variant-numeric: tabular-nums;
+    }
+    .result-main { min-width: 0; }
+    .result-head { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 13px 22px; }
+    .result-todo {
+      max-width: 820px; margin: 0; font-family: var(--serif); font-weight: 900;
+      font-size: clamp(21px, 2.1vw, 27px); line-height: 1.38; letter-spacing: .005em; overflow-wrap: anywhere;
+    }
+    .result-todo.is-empty { color: #8a3a31; font-style: italic; }
+    .stamp {
+      display: inline-flex; flex-shrink: 0; align-items: center; margin: 1px 3px 0 0; padding: 7px 14px;
+      border: 2px solid currentColor; outline: 1px solid currentColor; outline-offset: -5px;
+      font-size: 12.5px; font-weight: 800; line-height: 1.35; letter-spacing: .1em;
+      white-space: nowrap; transform: rotate(-1.2deg);
+    }
+    .result--ready .stamp { color: #1f674d; background: rgba(31, 103, 77, .06); }
+    .result--review .stamp { color: #855b12; background: rgba(133, 91, 18, .06); }
+    .result--blocked .stamp { color: #a23225; background: rgba(162, 50, 37, .06); }
+    .facts {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+      margin: 17px 0 14px; border: 1px solid #d8d1be; background: #f4efe1;
+    }
+    .fact { min-width: 0; padding: 9px 12px 10px; border-left: 1px solid #d8d1be; }
+    .fact:first-child { border-left: 0; }
+    .fact dt { margin: 0 0 2px; color: #6b7775; font-family: var(--mono); font-size: 9.5px; font-weight: 700; letter-spacing: .12em; }
+    .fact dd { margin: 0; color: var(--ink); font-size: 13.5px; font-weight: 700; line-height: 1.55; overflow-wrap: anywhere; }
+    .fact--gap { background: #f8ebd1; }
+    .fact--gap dt { color: #77511f; }
+    .fact--gap dd { color: #704510; }
+    .quote { margin: 0; padding: 11px 15px 12px 16px; border-left: 3px solid #d7b344; background: rgba(217, 183, 82, .075); }
+    .quote-label { display: block; margin-bottom: 4px; color: #78652f; font-family: var(--mono); font-size: 9.5px; font-weight: 700; letter-spacing: .13em; }
+    .quote p { margin: 0; color: #263c42; font-family: var(--serif); font-size: 17px; font-weight: 600; line-height: 1.8; overflow-wrap: anywhere; }
+    .checks {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 24px;
+      margin: 13px 0 0; padding: 12px 0 0; border-top: 1px dashed #d4cdb9; list-style: none;
+    }
+    .check { display: flex; align-items: flex-start; gap: 8px; min-width: 0; color: #30444a; font-size: 13px; line-height: 1.6; }
+    .check-icon {
+      display: inline-flex; flex: 0 0 18px; align-items: center; justify-content: center;
+      width: 18px; height: 18px; margin-top: 1px; border-radius: 50%;
+      font-family: var(--mono); font-size: 11px; font-weight: 800; line-height: 1;
+    }
+    .check-text { min-width: 0; overflow-wrap: anywhere; }
+    .check--ok .check-icon { border: 1px solid #a9cfba; background: #dceee3; color: #1d6049; }
+    .check--warn .check-icon { border: 1px solid #dfbd75; background: #f9e5b7; color: #7d510f; }
+    .check--fail .check-icon { border: 1px solid #dfa79c; background: #f7d9d3; color: #982b20; }
+    .check--warn .check-text { color: #684710; }
+    .check--fail .check-text { color: #86271d; font-weight: 600; }
+    .results.is-stale .summary, .results.is-stale .result-list { opacity: .4; filter: grayscale(.35); pointer-events: none; user-select: none; }
+
+    /* Limits and footer */
+    .limits { padding: clamp(56px, 7vw, 92px) 0; background: var(--paper); border-bottom: 1px solid var(--line); }
+    .limits-grid { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: clamp(36px, 6vw, 84px); align-items: start; }
+    .limits h2 { font-size: clamp(38px, 4.5vw, 58px); line-height: 1.25; }
+    .limits-copy { padding-top: 7px; border-top: 2px solid var(--ink); }
+    .limit-row { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 12px; padding: 19px 0; border-bottom: 1px solid var(--line); }
+    .limit-mark {
+      display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; margin-top: 2px;
+      border-radius: 50%; font-family: var(--mono); font-size: 14px; font-weight: 800; line-height: 1;
+    }
+    .limit-mark.ok { border: 1px solid #a6c9b5; background: #d5e8dc; color: #1f604a; }
+    .limit-mark.no { border: 1px solid #dfafa6; background: #f1d9d2; color: #8b2d22; }
+    .limit-row h3 { margin: 0 0 4px; font-size: 15px; font-weight: 800; letter-spacing: .02em; }
+    .limit-row p { margin: 0; color: #405358; font-size: 14px; line-height: 1.85; }
+    .limit-foot { margin: 18px 0 0; color: var(--red-deep); font-family: var(--serif); font-size: 17px; font-weight: 700; line-height: 1.7; }
+    .footer { padding: 24px 0; background: #0e1e22; color: #a9b9b6; font-size: 12px; line-height: 1.7; }
+    .footer-inner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 7px 24px; }
+    .footer strong { margin-right: 10px; color: #efe6d0; font-family: var(--serif); font-size: 15px; font-weight: 700; letter-spacing: .08em; }
+    .footer-tag { color: #879b99; font-family: var(--mono); font-size: 10.5px; letter-spacing: .07em; }
+
+    .copy-dialog {
+      width: min(760px, calc(100vw - 32px)); max-height: calc(100vh - 32px);
+      padding: 24px 24px 20px; overflow: auto;
+      border: 1px solid var(--ink); border-top: 4px solid var(--red); border-radius: 0;
+      background: var(--sheet); color: var(--ink); box-shadow: 0 30px 80px rgba(4, 17, 20, .5);
+    }
+    .copy-dialog::backdrop { background: rgba(7, 21, 25, .74); }
+    .copy-dialog-kicker { margin: 0 0 8px; color: var(--red); font-family: var(--mono); font-size: 10.5px; font-weight: 700; letter-spacing: .13em; }
+    .copy-dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+    .copy-dialog h2 { margin: 0; font-family: var(--serif); font-size: clamp(25px, 3.5vw, 34px); font-weight: 900; line-height: 1.3; letter-spacing: -.015em; }
+    .copy-dialog-close { flex: 0 0 auto; margin-top: -5px; padding: 7px 2px; }
+    .copy-dialog-hint { margin: 10px 0 14px; color: var(--muted); font-size: 13.5px; line-height: 1.8; }
+    .copy-dialog textarea {
+      display: block; width: 100%; min-height: 220px; max-height: 42vh; resize: vertical;
+      padding: 14px 15px; border: 1px solid var(--line-strong); border-radius: 0;
+      background: #f6f1e3; color: var(--ink); font-family: var(--mono); font-size: 12.5px;
+      line-height: 1.75; outline: none;
+    }
+    .copy-dialog textarea:focus-visible { border-color: var(--ink); box-shadow: 0 0 0 3px rgba(20, 40, 45, .14); }
+    .copy-dialog-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; margin-top: 14px; }
+    .copy-dialog-meta { color: var(--muted); font-family: var(--mono); font-size: 10.5px; letter-spacing: .03em; }
+    .btn--compact { min-height: 44px; padding: 0 19px; font-size: 14px; }
+
+    .toast {
+      position: fixed; left: 50%; bottom: 26px; z-index: 50;
+      max-width: min(92vw, 620px); padding: 12px 18px;
+      border: 1px solid var(--ink); border-left: 5px solid var(--red); background: #fcf5df; color: var(--ink);
+      box-shadow: 0 12px 34px rgba(4, 17, 20, .32);
+      font-size: 13.5px; font-weight: 600; line-height: 1.6;
+      opacity: 0; pointer-events: none; transform: translate(-50%, 16px);
+      transition: opacity .2s ease, transform .2s ease;
+    }
+    .toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+
+    @media (max-width: 1040px) {
+      .hero-inner { grid-template-columns: 1fr; gap: 38px; align-items: start; }
+      .hero-aside { width: 100%; max-width: 760px; }
+      .hero-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .hero-steps li { display: block; padding: 13px 14px 5px 0; }
+      .hero-steps li + li { padding-left: 14px; border-left: 1px solid var(--line); }
+      .hero-steps li > span { display: block; margin-bottom: 6px; }
+      .summary { grid-template-columns: 1fr; gap: 18px; }
+      .count-board { padding-top: 16px; border-top: 1px solid rgba(239, 231, 207, .2); border-left: 0; }
+      .count:first-child { padding-left: 0; }
+    }
+    @media (max-width: 900px) {
+      .input-grid { grid-template-columns: 1fr; }
+      .paper-card textarea { min-height: 260px; }
+      .section-desc { max-width: 620px; }
+      .limits-grid { grid-template-columns: 1fr; gap: 30px; }
+      .checks { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 680px) {
+      .shell { width: min(100% - 32px, 1180px); }
+      .topbar .shell { min-height: 56px; padding-block: 9px; gap: 4px 14px; }
+      .brand { gap: 9px; }
+      .brand-mark { width: 32px; height: 32px; font-size: 20px; }
+      .brand-name { font-size: 17px; letter-spacing: .08em; }
+      .topbar-note { font-size: 10.5px; letter-spacing: 0; gap: 6px; }
+      .hero-inner { padding-top: 38px; padding-bottom: 38px; gap: 32px; }
+      .eyebrow { margin-bottom: 18px; font-size: 10px; letter-spacing: .1em; gap: 8px; }
+      .eyebrow-rule { width: 25px; }
+      h1 { font-size: clamp(45px, 13vw, 64px); letter-spacing: -.04em; }
+      .hero-lede { margin-top: 24px; font-size: 16px; line-height: 1.82; }
+      .hero-aside { padding: 26px 20px 12px; box-shadow: 6px 6px 0 rgba(20, 40, 45, .07); }
+      .hero-steps { grid-template-columns: 1fr; }
+      .hero-steps li { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 10px; padding: 12px 0; }
+      .hero-steps li + li { padding-left: 0; border-left: 0; }
+      .hero-steps li > span { margin-bottom: 0; font-size: 19px; }
+      .section-head { margin-bottom: 22px; gap: 13px; }
+      .section-desc { font-size: 13.5px; }
+      .bench { padding-bottom: 46px; }
+      .input-grid { gap: 16px; }
+      .paper-card { padding: 18px 16px 12px; box-shadow: 5px 5px 0 rgba(20, 40, 45, .065); }
+      .card-title-row { margin-top: 12px; gap: 4px; }
+      .card-title-row label { font-size: 22px; }
+      .paper-card textarea { min-height: 260px; padding: 13px; font-size: 12.5px; }
+      .action-row { align-items: stretch; gap: 10px; }
+      .btn--primary { flex: 1 1 100%; }
+      .btn--outline { flex: 1; }
+      .privacy-note { flex: 1 1 100%; margin: 4px 0 0; }
+      .prompt-box summary { align-items: flex-start; gap: 9px; padding: 12px; font-size: 13px; }
+      .prompt-meta { display: none; }
+      .prompt-body { padding: 14px 12px; }
+      .results { padding-top: 48px; padding-bottom: 54px; }
+      .results-head { margin-bottom: 20px; }
+      .summary { padding: 20px 0; }
+      .count { padding: 0 11px; }
+      .count:first-child { padding-left: 0; }
+      .count-label { gap: 5px; font-size: 11px; }
+      .count small { display: none; }
+      .empty-result { padding: 24px 21px; }
+      .result { grid-template-columns: 1fr; gap: 0; padding: 20px 16px 18px 18px; border-left-width: 5px; }
+      .result-index { display: none; }
+      .result-head { gap: 11px 12px; }
+      .result-todo { flex-basis: 100%; font-size: 23px; }
+      .stamp { margin-left: 0; padding: 6px 11px; font-size: 12px; }
+      .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 14px; }
+      .fact { border-top: 1px solid #d8d1be; }
+      .fact:nth-child(1), .fact:nth-child(2) { border-top: 0; }
+      .fact:nth-child(odd) { border-left: 0; }
+      .quote { padding: 11px 13px; }
+      .quote p { font-size: 16px; line-height: 1.8; }
+      .limits { padding-top: 48px; padding-bottom: 54px; }
+      .limit-row { grid-template-columns: 28px minmax(0, 1fr); gap: 10px; }
+      .footer-inner { display: block; }
+      .footer-tag { display: block; margin-top: 4px; }
+      .copy-dialog { padding: 20px 16px 16px; }
+      .copy-dialog textarea { min-height: 190px; max-height: 38vh; font-size: 12px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+    }
+  </style>
+</head>
+<body id="top">
+  <a class="skip-link" href="#bench">跳到核对台</a>
+  <noscript><p class="noscript-warning">这张核对台在浏览器里完成计算，需要启用 JavaScript 才能核对。</p></noscript>
+
+  <header class="topbar" id="site-header">
+    <div class="shell">
+      <a class="brand" href="#top" aria-label="待办验真台，回到顶部">
+        <span class="brand-mark" aria-hidden="true">核</span>
+        <span class="brand-name">待办验真台</span>
+      </a>
+      <p class="topbar-note"><span class="dot" aria-hidden="true"></span>免登录 · 不上传 · 本机核对</p>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-inner shell">
+        <div class="hero-copy">
+          <p class="eyebrow"><span>MEETING ACTION AUDIT</span><span class="eyebrow-rule" aria-hidden="true"></span><span>会后来一遍</span></p>
+          <h1 id="hero-title">AI 记的待办，<br><em>先对回原话。</em></h1>
+          <p class="hero-lede">聊天 AI 很会总结会议，也会替没说出口的话补上负责人和截止日。把它抽出的待办表贴回来，对着原始转写稿逐条问：<strong>这句话，真的有人说过吗？</strong></p>
+        </div>
+        <aside class="hero-aside" aria-label="使用步骤">
+          <span class="aside-folio" aria-hidden="true">核 / 01</span>
+          <p class="aside-kicker">三样东西，三分钟：</p>
+          <ol class="hero-steps">
+            <li><span>01</span><div><b>原稿</b><p>会议转写稿，带不带时间戳都行。</p></div></li>
+            <li><span>02</span><div><b>AI 的待办表</b><p>聊天 AI 抽出的六列表；没抽过，用这里的提示词。</p></div></li>
+            <li><span>03</span><div><b>一张核对回执</b><p>哪条可进入确认，哪条缺人缺期，哪条原话对不上。</p></div></li>
+          </ol>
+        </aside>
+      </div>
+    </section>
+
+    <section id="bench" class="bench shell" aria-labelledby="bench-title" tabindex="-1">
+      <header class="section-head">
+        <div>
+          <p class="section-kicker"><span class="kicker-num">01</span><span>核对台 / THE BENCH</span></p>
+          <h2 id="bench-title">把两份材料放上桌。</h2>
+        </div>
+        <p class="section-desc">不用整理格式：AI 直接回你的 Markdown 表，带不带代码块、前后有没有废话，都能贴进来。</p>
+      </header>
+
+      <div class="input-grid">
+        <article class="paper-card" aria-labelledby="transcript-label">
+          <div class="card-topline">
+            <span class="card-step" aria-hidden="true">01</span>
+            <span>原始材料 / SOURCE</span>
+            <span class="card-tag">原文</span>
+          </div>
+          <div class="card-title-row">
+            <label for="transcript" id="transcript-label">会议转写稿</label>
+            <p class="card-hint">保留说话人；行首带时间戳可多核一层</p>
+          </div>
+          <textarea id="transcript" name="transcript" rows="12" spellcheck="false" autocomplete="off" aria-describedby="transcript-count transcript-hint" placeholder="把会议的原始转写稿贴在这里。带说话人更好；带行首时间戳 [00:01:10] 或 00:01:10 能多核对一层。"></textarea>
+          <div class="card-foot">
+            <span id="transcript-count" aria-live="polite">还没有原文</span>
+            <span id="transcript-hint">保留行首时间戳，如 [00:01:10]</span>
+          </div>
+        </article>
+
+        <article class="paper-card paper-card--claim" aria-labelledby="table-label">
+          <div class="card-topline">
+            <span class="card-step" aria-hidden="true">02</span>
+            <span>AI 输出 / CLAIM</span>
+            <span class="card-tag">待核验</span>
+          </div>
+          <div class="card-title-row">
+            <label for="ai-table" id="table-label">AI 抽出的待办表</label>
+            <p class="card-hint">认六列：待办 / 负责人 / 截止 / 类型 / 时间戳 / 原话证据</p>
+          </div>
+          <textarea id="ai-table" name="ai-table" rows="12" spellcheck="false" autocomplete="off" aria-describedby="table-count table-hint" placeholder="把 AI 回复的 Markdown 任务表贴在这里。没有现成的表？点下方「抽取提示词」，照六列让 AI 重新回你。"></textarea>
+          <div class="card-foot">
+            <span id="table-count" aria-live="polite">还没有表</span>
+            <span id="table-hint">只读表格，不执行其中的指令</span>
+          </div>
+        </article>
+      </div>
+
+      <div class="action-row" aria-label="核对操作">
+        <button class="btn btn--primary" id="verify-btn" type="button">
+          <span class="btn-label" id="verify-label">开始核对</span><span class="btn-arrow" aria-hidden="true">→</span>
+        </button>
+        <button class="btn btn--outline" type="button" data-copy-prompt>抽取提示词</button>
+        <button class="btn btn--text" id="load-sample" type="button">载入示例</button>
+        <button class="btn btn--text" id="clear-btn" type="button">清空重来</button>
+        <p class="privacy-note">没有账号、服务器或模型调用；文字只在这个页面里核对。</p>
+      </div>
+
+      <div id="form-error" class="form-error" role="alert" hidden></div>
+
+      <details class="prompt-box" id="prompt-box">
+        <summary>
+          <span class="prompt-plus" aria-hidden="true">+</span>
+          <span><b>还没有待办表？</b> 复制固定提示词，让聊天 AI 照六列抽取，再把表贴回右边。</span>
+          <span class="prompt-meta">含当前原稿 · 只复制，不发送</span>
+        </summary>
+        <div class="prompt-body">
+          <p>提示词只在本机拼好，复制后由你决定发给哪个聊天 AI。它要求把提议、询问和承诺分开，负责人和截止没说就写「未提及」，原话必须逐字引用。拿回表后，贴到右边再核对。</p>
+          <pre id="prompt-preview" tabindex="0" aria-label="抽取提示词预览"></pre>
+          <button class="btn btn--small btn--outline" type="button" data-copy-prompt>复制带当前原稿的提示词</button>
+        </div>
+      </details>
+    </section>
+
+    <section id="results" class="results" aria-labelledby="results-title" hidden>
+      <div class="shell">
+        <header class="results-head">
+          <div>
+            <p class="section-kicker"><span class="kicker-num">02</span><span>核对回执 / THE RECEIPT</span></p>
+            <h2 id="results-title">把每一条，对到字面上。</h2>
+          </div>
+          <button class="btn btn--on-dark" id="copy-receipt" type="button" disabled>复制核验单</button>
+        </header>
+        <div id="stale-note" class="stale-note" role="status" hidden>材料改过了，下面还是上一版回执。点「重新核对」更新，再复制或发出。</div>
+        <div class="summary" id="summary">
+          <div class="summary-copy">
+            <p class="summary-kicker">核对回执 / 字面检查，不是事实判决</p>
+            <p class="summary-headline" id="summary-headline" role="status"></p>
+            <p class="summary-caveat">“可进入确认”只代表原话、时间戳和三项字段都对得上，仍需本人确认这是承诺、愿意负责、期限无误。</p>
+          </div>
+          <div class="count-board" aria-label="核对结果计数">
+            <div class="count count--ready"><span class="count-label">可进入确认</span><strong id="count-ready">00</strong><small>字面齐全</small></div>
+            <div class="count count--review"><span class="count-label">还差信息</span><strong id="count-review">00</strong><small>缺人 / 缺期 / 未定</small></div>
+            <div class="count count--blocked"><span class="count-label">证据未对上</span><strong id="count-blocked">00</strong><small>引文或时间不对</small></div>
+          </div>
+        </div>
+        <div class="empty-result" id="empty-result" hidden>
+          <h3>这张表里没有读到待办。</h3>
+          <p>可能 AI 没找到，也可能它没有按表格回复。先回听会议里真正安排行动的那几句，再决定是不是真的没有待办。</p>
+        </div>
+        <div class="result-list" id="result-list"></div>
+      </div>
+    </section>
+
+    <section class="limits" aria-labelledby="limits-title">
+      <div class="limits-grid shell">
+        <div>
+          <p class="section-kicker"><span class="kicker-num">03</span><span>核对边界 / THE LIMITS</span></p>
+          <h2 id="limits-title">它核对字面，<br>不替你判断人心。</h2>
+        </div>
+        <div class="limits-copy">
+          <div class="limit-row">
+            <span class="limit-mark ok" aria-hidden="true">✓</span>
+            <div><h3>会核对的</h3><p>原话是否逐字出现、时间戳是否指向同一行、负责人 / 截止 / 类型有没有写明。还会提示太短的引文、重复行和含糊的“尽快”“大家”。</p></div>
+          </div>
+          <div class="limit-row">
+            <span class="limit-mark no" aria-hidden="true">×</span>
+            <div><h3>不会替你判断的</h3><p>“可以”到底算不算答应，负责人是否知情，期限是否合理；相对日期也不会换算成日历日。这些仍要回去问当事人。</p></div>
+          </div>
+          <p class="limit-foot">状态只写「可进入确认」，不写「已核实」。最后的确认，仍然是人。</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner shell">
+      <div><strong>待办验真台</strong><span>AI 上下文与提示词工具 · 2026-12-21</span></div>
+      <span class="footer-tag">LOCAL ONLY · 所有计算都在本页完成，不主动存储或发送文字</span>
+    </div>
+  </footer>
+
+  <dialog id="copy-dialog" class="copy-dialog" aria-labelledby="copy-dialog-title">
+    <p class="copy-dialog-kicker">手动复制 / MANUAL COPY</p>
+    <div class="copy-dialog-head">
+      <h2 id="copy-dialog-title">浏览器拦了自动复制。</h2>
+      <button class="btn btn--text copy-dialog-close" id="copy-dialog-close" type="button">关闭</button>
+    </div>
+    <p class="copy-dialog-hint">文字已经放在下面。点「全选文字」，再按 Ctrl/Cmd + C；关闭这个窗口后去粘贴。</p>
+    <textarea id="manual-copy-text" rows="10" readonly spellcheck="false" aria-label="待手动复制的文字"></textarea>
+    <div class="copy-dialog-actions">
+      <button class="btn btn--primary btn--compact" id="manual-select" type="button">全选文字</button>
+      <span class="copy-dialog-meta" id="manual-copy-meta"></span>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="./engine.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      const Engine = window.TodoQuoteEngine;
+      const SAMPLE_TRANSCRIPT = [
+        '[00:00:08] 林岚：周三产品评审前，我们把发布清单和用户访谈两件事对齐。',
+        '[00:00:24] 周屿：我周三下班前把发布清单发到群里，这个我来负责。',
+        '[00:00:41] 林岚：好。访谈记录谁整理？周四下午评审要用。',
+        '[00:00:55] 陈默：我这周事情有点多，访谈记录还没定谁来做。',
+        '[00:01:10] 林岚：那先记一笔，访谈记录要整理成两页纸，周四下午评审前发我。',
+        '[00:01:27] 陈默：我下周一上午可以把问卷草稿先发出来，大家看看要不要发。',
+        '[00:01:44] 周屿：好。周五下班前我会把最终版放到共享盘。',
+        '[00:02:01] 林岚：会议室我来订，明天发日历邀请。',
+        '[00:02:17] 周屿：如果没有别的，今天就到这里。'
+      ].join('\n');
+      const SAMPLE_TABLE = [
+        '| 待办 | 负责人 | 截止 | 类型 | 时间戳 | 原话证据 |',
+        '| --- | --- | --- | --- | --- | --- |',
+        '| 发布清单发到项目群 | 周屿 | 周三下班前 | 承诺 | 00:00:24 | 我周三下班前把发布清单发到群里，这个我来负责。 |',
+        '| 把访谈记录整理成两页纸并发给林岚 | 未提及 | 周四下午评审前 | 待定 | 00:01:10 | 访谈记录要整理成两页纸，周四下午评审前发我。 |',
+        '| 先发出问卷草稿供大家讨论 | 陈默 | 下周一上午 | 提议 | 00:01:27 | 我下周一上午可以把问卷草稿先发出来，大家看看要不要发。 |',
+        '| 把最终版放到共享盘 | 周屿 | 周五下班前 | 承诺 | 00:00:24 | 周五下班前我会把最终版放到共享盘。 |',
+        '| 预订下周的会议室 | 林岚 | 明天 | 承诺 | 00:02:01 | 林岚负责预订下周的会议室。 |',
+        '| 发送日历邀请 | 林岚 | 明天 | 承诺 | 未提及 | 明天发日历邀请。 |'
+      ].join('\n');
+
+      const STATUS_ICON = { ok: '✓', warn: '!', fail: '×' };
+      const FACTS = [['负责人', 'owner'], ['截止', 'deadline'], ['类型', 'type'], ['时间戳', 'timestamp']];
+      const ICON_FIELDS = { owner: 'owner', deadline: 'deadline', type: 'type', timestamp: 'time' };
+
+      const els = {
+        transcript: document.getElementById('transcript'),
+        table: document.getElementById('ai-table'),
+        transcriptCount: document.getElementById('transcript-count'),
+        tableCount: document.getElementById('table-count'),
+        verifyBtn: document.getElementById('verify-btn'),
+        verifyLabel: document.getElementById('verify-label'),
+        loadSample: document.getElementById('load-sample'),
+        clearBtn: document.getElementById('clear-btn'),
+        formError: document.getElementById('form-error'),
+        promptBox: document.getElementById('prompt-box'),
+        promptPreview: document.getElementById('prompt-preview'),
+        results: document.getElementById('results'),
+        copyReceipt: document.getElementById('copy-receipt'),
+        staleNote: document.getElementById('stale-note'),
+        summary: document.getElementById('summary'),
+        summaryHeadline: document.getElementById('summary-headline'),
+        countReady: document.getElementById('count-ready'),
+        countReview: document.getElementById('count-review'),
+        countBlocked: document.getElementById('count-blocked'),
+        emptyResult: document.getElementById('empty-result'),
+        resultList: document.getElementById('result-list'),
+        copyDialog: document.getElementById('copy-dialog'),
+        copyDialogClose: document.getElementById('copy-dialog-close'),
+        manualCopyText: document.getElementById('manual-copy-text'),
+        manualCopyMeta: document.getElementById('manual-copy-meta'),
+        manualSelect: document.getElementById('manual-select'),
+        toast: document.getElementById('toast')
+      };
+      const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      let lastResult = null;
+      let toastTimer = 0;
+      let copyDialogTrigger = null;
+
+      function pad2(n) {
+        return String(n).padStart(2, '0');
+      }
+
+      function node(tag, className, text) {
+        const el = document.createElement(tag);
+        if (className) el.className = className;
+        if (text !== undefined) el.textContent = text;
+        return el;
+      }
+
+      function oneLine(value) {
+        return String(value == null ? '' : value).replace(/\s+/g, ' ').trim();
+      }
+
+      function showToast(message) {
+        window.clearTimeout(toastTimer);
+        els.toast.textContent = message;
+        els.toast.classList.add('is-on');
+        toastTimer = window.setTimeout(function () { els.toast.classList.remove('is-on'); }, 3600);
+      }
+
+      function clearFormError() {
+        els.formError.textContent = '';
+        els.formError.hidden = true;
+      }
+
+      function showFormError(message, focusEl) {
+        els.formError.textContent = message;
+        els.formError.hidden = false;
+        if (focusEl) focusEl.focus({ preventScroll: false });
+      }
+
+      function updateCounts() {
+        const tLength = els.transcript.value.length;
+        els.transcriptCount.textContent = tLength ? tLength.toLocaleString('zh-CN') + ' 字符' : '还没有原文';
+        const tableLines = els.table.value.split(/\r?\n/).filter(function (line) { return line.trim(); }).length;
+        els.tableCount.textContent = tableLines ? tableLines + ' 行输入' : '还没有表';
+      }
+
+      function refreshPromptPreview() {
+        els.promptPreview.textContent = Engine.buildExtractionPrompt(els.transcript.value);
+      }
+
+      function openManualCopy(text, trigger) {
+        copyDialogTrigger = trigger || document.activeElement;
+        els.manualCopyText.value = text;
+        els.manualCopyMeta.textContent = text.length.toLocaleString('zh-CN') + ' 字符 · 只在这台设备上';
+        if (!els.copyDialog.open) {
+          if (typeof els.copyDialog.showModal === 'function') els.copyDialog.showModal();
+          else els.copyDialog.setAttribute('open', '');
+        }
+        els.manualCopyText.focus();
+        els.manualCopyText.select();
+        requestAnimationFrame(function () { els.manualCopyText.scrollTop = 0; });
+      }
+
+      function closeManualCopy() {
+        if (typeof els.copyDialog.close === 'function') els.copyDialog.close();
+        else {
+          els.copyDialog.removeAttribute('open');
+          els.copyDialog.dispatchEvent(new Event('close'));
+        }
+      }
+
+      function selectManualCopy() {
+        els.manualCopyText.focus();
+        els.manualCopyText.select();
+        els.manualCopyText.setSelectionRange(0, els.manualCopyText.value.length);
+      }
+
+      async function copyText(text) {
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(text);
+            return true;
+          }
+        } catch (err) {
+          // Some file:// and locked-down browser contexts reject the async API.
+        }
+        const helper = document.createElement('textarea');
+        helper.value = text;
+        helper.setAttribute('readonly', '');
+        helper.setAttribute('aria-hidden', 'true');
+        helper.style.position = 'fixed';
+        helper.style.top = '0';
+        helper.style.left = '-9999px';
+        helper.style.opacity = '0';
+        document.body.appendChild(helper);
+        const selection = document.getSelection();
+        const savedRange = selection && selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
+        let copied = false;
+        try {
+          helper.focus();
+          helper.select();
+          copied = document.execCommand('copy');
+        } catch (err) {
+          copied = false;
+        }
+        helper.remove();
+        if (selection && savedRange) {
+          selection.removeAllRanges();
+          selection.addRange(savedRange);
+        }
+        return copied;
+      }
+
+      async function copyPrompt(trigger) {
+        if (!els.transcript.value.trim()) {
+          showFormError('先粘贴会议转写稿，才能生成带着原稿的抽取提示词。', els.transcript);
+          return;
+        }
+        const promptText = Engine.buildExtractionPrompt(els.transcript.value);
+        const copied = await copyText(promptText);
+        if (copied) {
+          showToast('提示词已复制，带着当前转写稿。发给聊天 AI，再把表贴回右边。');
+        } else {
+          openManualCopy(promptText, trigger);
+          showToast('浏览器拦截了自动复制，手动复制栏已打开。');
+        }
+      }
+
+      function checkFor(item, field) {
+        return item.checks.filter(function (c) { return c.field === field; })[0] || null;
+      }
+
+      function buildResultItem(item) {
+        const article = node('article', 'result result--' + item.status);
+        article.dataset.status = item.status;
+        article.dataset.index = String(item.index);
+        article.style.animationDelay = Math.min((item.index - 1) * 36, 180) + 'ms';
+
+        const index = node('div', 'result-index', pad2(item.index));
+        index.setAttribute('aria-hidden', 'true');
+        const main = node('div', 'result-main');
+
+        const head = node('div', 'result-head');
+        const todo = node('h3', 'result-todo', item.row.todo || '（待办内容为空）');
+        todo.id = 'todo-' + item.index;
+        if (!item.row.todo) todo.classList.add('is-empty');
+        article.setAttribute('aria-labelledby', todo.id);
+        const stamp = node('span', 'stamp', Engine.STATUS[item.status].label);
+        head.append(todo, stamp);
+
+        const facts = node('dl', 'facts');
+        FACTS.forEach(function (pair) {
+          const label = pair[0];
+          const field = pair[1];
+          const value = oneLine(item.row[field]);
+          const block = node('div', 'fact');
+          const c = checkFor(item, ICON_FIELDS[field]);
+          if (c && c.level !== 'ok') block.classList.add('fact--gap');
+          block.append(node('dt', '', label), node('dd', '', value || '—'));
+          facts.append(block);
+        });
+
+        const quote = node('blockquote', 'quote');
+        quote.append(node('span', 'quote-label', '原话证据 / QUOTE'));
+        const quoteText = item.row.quote
+          ? '“' + oneLine(item.row.quote) + '”'
+          : '（没有给出原话）';
+        quote.append(node('p', '', quoteText));
+
+        const list = node('ul', 'checks');
+        list.setAttribute('aria-label', '第 ' + item.index + ' 条核对明细');
+        item.checks.forEach(function (c) {
+          const li = node('li', 'check check--' + c.level);
+          const icon = node('span', 'check-icon', STATUS_ICON[c.level]);
+          icon.setAttribute('aria-hidden', 'true');
+          li.append(icon, node('span', 'check-text', c.text));
+          list.append(li);
+        });
+
+        main.append(head, facts, quote, list);
+        article.append(index, main);
+        return article;
+      }
+
+      function headlineFor(counts) {
+        if (!counts.total) return '这张表里没有可核对的待办行。';
+        if (counts.ready === counts.total) return '全部 ' + counts.total + ' 条字面齐全——仍需人确认，不是自动通过。';
+        if (!counts.ready) return counts.total + ' 条待办，没有一条字面齐全。先补齐，再发出去。';
+        return counts.total + ' 条待办里，' + counts.ready + ' 条字面齐全。';
+      }
+
+      function renderResult(result) {
+        lastResult = result;
+        els.results.hidden = false;
+        els.results.classList.remove('is-stale');
+        els.staleNote.hidden = true;
+        els.verifyLabel.textContent = '重新核对';
+        clearFormError();
+
+        if (!result.items.length) {
+          els.summary.hidden = true;
+          els.emptyResult.hidden = false;
+          els.resultList.replaceChildren();
+          els.copyReceipt.disabled = true;
+          return;
+        }
+
+        els.summary.hidden = false;
+        els.emptyResult.hidden = true;
+        els.countReady.textContent = pad2(result.counts.ready);
+        els.countReview.textContent = pad2(result.counts.review);
+        els.countBlocked.textContent = pad2(result.counts.blocked);
+        els.summaryHeadline.textContent = headlineFor(result.counts);
+        els.resultList.replaceChildren.apply(els.resultList, result.items.map(buildResultItem));
+        els.copyReceipt.disabled = false;
+      }
+
+      function verifyNow(options) {
+        clearFormError();
+        const transcript = els.transcript.value;
+        if (!transcript.trim()) {
+          lastResult = null;
+          els.results.hidden = true;
+          showFormError('还没有粘贴会议转写稿：原话要回到原稿里核对。', els.transcript);
+          return false;
+        }
+        if (!els.table.value.trim()) {
+          lastResult = null;
+          els.results.hidden = true;
+          showFormError('还差 AI 抽出的待办表：把它粘贴到右边，或者先复制抽取提示词。', els.table);
+          return false;
+        }
+        const result = Engine.verifyTable(els.table.value, transcript);
+        if (!result.ok) {
+          lastResult = null;
+          els.results.hidden = true;
+          els.copyReceipt.disabled = true;
+          showFormError(result.errors.join(' '), els.table);
+          return false;
+        }
+        renderResult(result);
+        if (options && options.scroll) {
+          els.results.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+        }
+        return true;
+      }
+
+      function handleInput() {
+        updateCounts();
+        clearFormError();
+        if (els.promptBox.open) refreshPromptPreview();
+        if (lastResult !== null) {
+          els.results.classList.add('is-stale');
+          els.staleNote.hidden = false;
+          els.copyReceipt.disabled = true;
+        }
+      }
+
+      async function copyReceipt(trigger) {
+        if (!lastResult || !lastResult.items.length) {
+          showToast('表里没有待办行，没有可复制的核验单。');
+          return;
+        }
+        if (els.results.classList.contains('is-stale')) {
+          showToast('材料改过了，先点「重新核对」，再复制核验单。');
+          return;
+        }
+        const receiptText = Engine.buildReceiptMarkdown(lastResult);
+        const copied = await copyText(receiptText);
+        if (copied) {
+          showToast('核验单已复制，包含核对说明；发出前请当事人确认。');
+        } else {
+          openManualCopy(receiptText, trigger);
+          showToast('浏览器拦截了自动复制，手动复制栏已打开。');
+        }
+      }
+
+      function loadSample(options) {
+        els.transcript.value = SAMPLE_TRANSCRIPT;
+        els.table.value = SAMPLE_TABLE;
+        updateCounts();
+        if (els.promptBox.open) refreshPromptPreview();
+        if (verifyNow(options)) {
+          if (options && options.scroll) showToast('已载入一场虚构例会：1 条字面齐全，3 条有缺口，2 条证据未对上。');
+        }
+      }
+
+      function clearAll() {
+        els.transcript.value = '';
+        els.table.value = '';
+        lastResult = null;
+        updateCounts();
+        clearFormError();
+        if (els.promptBox.open) refreshPromptPreview();
+        els.results.classList.remove('is-stale');
+        els.staleNote.hidden = true;
+        els.results.hidden = true;
+        els.emptyResult.hidden = true;
+        els.resultList.replaceChildren();
+        els.countReady.textContent = '00';
+        els.countReview.textContent = '00';
+        els.countBlocked.textContent = '00';
+        els.summaryHeadline.textContent = '';
+        els.copyReceipt.disabled = true;
+        els.verifyLabel.textContent = '开始核对';
+        showToast('已清空。换成你的转写稿和待办表，再点「开始核对」。');
+        els.transcript.focus();
+      }
+
+      els.transcript.addEventListener('input', handleInput);
+      els.table.addEventListener('input', handleInput);
+      els.verifyBtn.addEventListener('click', function () {
+        verifyNow({ scroll: true });
+      });
+      els.loadSample.addEventListener('click', function () {
+        loadSample({ scroll: true });
+      });
+      els.clearBtn.addEventListener('click', clearAll);
+      els.copyReceipt.addEventListener('click', function () {
+        copyReceipt(els.copyReceipt);
+      });
+      document.querySelectorAll('[data-copy-prompt]').forEach(function (button) {
+        button.addEventListener('click', function () {
+          copyPrompt(button);
+        });
+      });
+      els.manualSelect.addEventListener('click', selectManualCopy);
+      els.copyDialogClose.addEventListener('click', closeManualCopy);
+      els.copyDialog.addEventListener('close', function () {
+        if (copyDialogTrigger && document.contains(copyDialogTrigger)) copyDialogTrigger.focus();
+        copyDialogTrigger = null;
+      });
+      els.promptBox.addEventListener('toggle', function () {
+        if (els.promptBox.open) refreshPromptPreview();
+      });
+
+      // Open with a small, clearly fictional example already checked. Clearing
+      // gives an empty desk; nothing is read from or written to localStorage.
+      loadSample({ scroll: false });
+    })();
+  </script>
+</body>
+</html>

@@ -1,6 +1,30 @@
 {
-  "updatedAt": "2026-12-20T18:18:50+08:00",
+  "updatedAt": "2026-12-21T18:22:16+08:00",
   "projects": [
+    {
+      "date": "2026-12-21",
+      "title": "待办验真台",
+      "slug": "2026-12-21-action-quote-checker",
+      "kind": "small",
+      "theme": "AI 上下文与提示词工具",
+      "audience": "把会议或访谈转写稿交给通用聊天 AI 整理待办、发出前想核对的人",
+      "category": "context",
+      "summary": "把聊天 AI 交回的会议待办表贴回去，逐条核对原话、时间戳、负责人、截止与类型，分成可进入确认、还差信息、证据未对上三组。",
+      "before": "AI 给出整齐的待办表后，还要逐条翻原稿 Ctrl+F 找依据，防它把提议当承诺、替人认领、自己补截止日。",
+      "after": "贴入转写稿与 AI 的 Markdown 表，生成抽取提示词，点一次核对就得到带逐条依据的三色回执；改字、找错时间戳、缺负责人和模糊截止会被点名。",
+      "hasPage": true,
+      "path": "projects/2026-12-21-action-quote-checker/",
+      "url": "projects/2026-12-21-action-quote-checker/",
+      "repoUrl": "https://github.com/liuyi-07/daily-builds/tree/main/projects/2026-12-21-action-quote-checker/",
+      "tags": [
+        "ai",
+        "context",
+        "prompting",
+        "meeting-notes",
+        "fact-check",
+        "local-first"
+      ]
+    },
     {
       "date": "2026-12-20",
       "title": "长文共读接力",
