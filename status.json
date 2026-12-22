@@ -1,19 +1,19 @@
 {
   "state": "running",
-  "stage": "start",
+  "stage": "build",
   "date": "2026-12-22",
   "kind": "small",
   "theme": "AI 上下文与提示词工具",
-  "message": "开工：本周主题 AI 上下文与提示词工具，先调研再选题",
-  "project": null,
+  "message": "定题：提示词对撞台——给写中文提示词的人，10 秒找出互相打架、重复和忘了填的规矩",
+  "project": "projects/2026-12-22-prompt-collision-checker/",
   "startedAt": "2026-12-22T18:10:18+08:00",
-  "updatedAt": "2026-12-22T18:10:18+08:00",
+  "updatedAt": "2026-12-22T18:13:59+08:00",
   "budget": {
     "capCny": 3,
-    "spentCny": 0,
-    "remainingCny": 3,
+    "spentCny": 0.115816,
+    "remainingCny": 2.884184,
     "status": "OK",
     "pricingPhase": "offPeak",
-    "checkedAt": "2026-12-22 18:10 +08"
+    "checkedAt": "2026-12-22 18:13 +08"
   }
 }
