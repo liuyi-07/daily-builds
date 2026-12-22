@@ -1,19 +1,19 @@
 {
   "state": "running",
-  "stage": "verify",
+  "stage": "publish",
   "date": "2026-12-22",
   "kind": "small",
   "theme": "AI 上下文与提示词工具",
-  "message": "验证：Node 单测 45/45 通过；Chrome headless 实测 20/20：示例 10 张回执、筛选、复制回退、XSS、过期提示、多宽度无溢出、0 报错",
+  "message": "发布：提示词对撞台已登记并更新根 README / THEMES / BACKLOG 与 journal，正在推送",
   "project": "projects/2026-12-22-prompt-collision-checker/",
   "startedAt": "2026-12-22T18:10:18+08:00",
-  "updatedAt": "2026-12-22T18:22:45+08:00",
+  "updatedAt": "2026-12-22T18:24:57+08:00",
   "budget": {
     "capCny": 3,
-    "spentCny": 0.750306,
-    "remainingCny": 2.249694,
+    "spentCny": 0.946371,
+    "remainingCny": 2.053629,
     "status": "OK",
     "pricingPhase": "offPeak",
-    "checkedAt": "2026-12-22 18:22 +08"
+    "checkedAt": "2026-12-22 18:24 +08"
   }
 }
