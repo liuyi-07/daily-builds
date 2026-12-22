@@ -1,6 +1,30 @@
 {
-  "updatedAt": "2026-12-21T18:22:16+08:00",
+  "updatedAt": "2026-12-22T18:24:16+08:00",
   "projects": [
+    {
+      "date": "2026-12-22",
+      "title": "提示词对撞台",
+      "slug": "2026-12-22-prompt-collision-checker",
+      "kind": "small",
+      "theme": "AI 上下文与提示词工具",
+      "audience": "写系统提示词、自定义指令或智能体设定的中文聊天 AI 用户",
+      "category": "context",
+      "summary": "把写好的中文提示词整段贴进来，按字面揪出互相打架的规矩、重复的规矩和忘了填的占位符；每处给出两句原话、行号和人话改法，不评分、不改写、不调用模型。",
+      "before": "提示词越改越长，详细、简洁、表格、JSON、不要引用全堆进去；模型答歪了只能反复改词试，不知道是哪两句在打架，也常忘了换掉【你的学科】这类占位符。",
+      "after": "贴入提示词点「检查对撞」，10 秒内看到 8 类字面对撞、重复规矩与待填占位符的回执；每处对着带行号的原句改，可复制回执，改动后旧回执先收起。",
+      "hasPage": true,
+      "path": "projects/2026-12-22-prompt-collision-checker/",
+      "url": "projects/2026-12-22-prompt-collision-checker/",
+      "repoUrl": "https://github.com/liuyi-07/daily-builds/tree/main/projects/2026-12-22-prompt-collision-checker/",
+      "tags": [
+        "ai",
+        "prompting",
+        "prompt-lint",
+        "chinese",
+        "context",
+        "local-first"
+      ]
+    },
     {
       "date": "2026-12-21",
       "title": "待办验真台",

@@ -1,0 +1,39 @@
+{
+  "title": "提示词对撞台",
+  "slug": "2026-12-22-prompt-collision-checker",
+  "kind": "small",
+  "date": "2026-12-22",
+  "theme": "AI 上下文与提示词工具",
+  "audience": "写系统提示词、自定义指令或智能体设定的中文聊天 AI 用户",
+  "category": "context",
+  "status": "shipped",
+  "summary": "把写好的中文提示词整段贴进来，按字面揪出互相打架的规矩、重复的规矩和忘了填的占位符；每处给出两句原话、行号和人话改法，不评分、不改写、不调用模型。",
+  "before": "提示词越改越长，详细、简洁、表格、JSON、不要引用全堆进去；模型答歪了只能反复改词试，不知道是哪两句在打架，也常忘了换掉【你的学科】这类占位符。",
+  "after": "贴入提示词点「检查对撞」，10 秒内看到 8 类字面对撞、重复规矩与待填占位符的回执；每处对着带行号的原句改，可复制回执，改动后旧回执先收起。",
+  "howToUse": "打开 https://liuyi-07.github.io/daily-builds/projects/2026-12-22-prompt-collision-checker/ ，或直接双击项目内 index.html；无需安装、账号或网络请求。",
+  "tags": ["ai", "prompting", "prompt-lint", "chinese", "context", "local-first"],
+  "research": [
+    {
+      "name": "Prompt & Rules Linter（Instant Tools）",
+      "url": "https://instanttools.io/tools/prompt-rules-linter",
+      "gap": "公开页面自述：免费、浏览器本地、无登录，面向英文系统提示词 / AGENTS.md / CLAUDE.md / Cursor 规则，查模糊措辞、固定对立词组、TODO、重复行与缺输出格式并打分；FAQ 自述矛盾只查固定英文词组和 always/never 同词。未核实它对中文句式（您/你、中文/英文回答、不少于 N 字、先问后答、引用与否）的识别；没有中文「两句原话并排 + 人话改法」的轻量回执。"
+    },
+    {
+      "name": "promptlint（scottconverse）",
+      "url": "https://scottconverse.github.io/promptlint/",
+      "gap": "公开页面自述：Python 静态分析，41 条规则 / 10 类，覆盖冲突指令、未定义变量、缺失输出格式、token 预算，要 Python 3.10+ 并 pip install promptlint-ai，面向文件、CLI 与 CI；不是聊天用户贴一段中文就能看的零依赖网页回执，未核实中文规则。"
+    },
+    {
+      "name": "rule-audit（roli-lpci）",
+      "url": "https://github.com/roli-lpci/rule-audit",
+      "gap": "仅搜索摘要（未打开仓库全文）：自述把系统提示词解析为规范规则，报矛盾、覆盖缺口、优先级歧义，纯 Python、无模型调用；是 CLI/库与 CI 场景，不是零依赖浏览器中文工具。"
+    },
+    {
+      "name": "prompt-lint（SiluPanda）",
+      "url": "https://github.com/SiluPanda/prompt-lint",
+      "gap": "仅搜索摘要（未打开仓库全文）：自述零依赖、确定性的 LLM 提示词 lint 引擎，支持纯文本 / OpenAI / Anthropic 风格消息结构；是给提示词工程管道用的 JS 库，不含面向中文用户的并排原话、人话改法与占位符中文标注。"
+    }
+  ],
+  "verifiedBy": "2026-12-22：引擎单测 45/45 通过；本机 Chrome headless（原生 CDP）实测 20/20 通过，示例 17 行 → 322 非空白字符 / 17 条规矩 → 8 处对撞 + 1 组重复 + 1 处待填（10 张卡）；筛选、复制成功与手动回退、XSS 文本化、改动过期/改回恢复、空与错误输入、零发现、Ctrl+Enter、320–1440 px 无横向溢出、0 控制台错误、0 外部请求均通过。详见项目 README。",
+  "costCny": 0.8923
+}
