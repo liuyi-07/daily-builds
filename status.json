@@ -1,19 +1,19 @@
 {
-  "state": "shipped",
-  "stage": "done",
-  "date": "2026-12-21",
+  "state": "running",
+  "stage": "start",
+  "date": "2026-12-22",
   "kind": "small",
   "theme": "AI 上下文与提示词工具",
-  "message": "已发布：待办验真台——把聊天 AI 的会议待办逐条对回原话，三色回执标清哪里还差信息",
-  "project": "projects/2026-12-21-action-quote-checker/",
-  "startedAt": "2026-12-21T18:10:19+08:00",
-  "updatedAt": "2026-12-21T18:23:24+08:00",
+  "message": "开工：本周主题 AI 上下文与提示词工具，先调研再选题",
+  "project": null,
+  "startedAt": "2026-12-22T18:10:18+08:00",
+  "updatedAt": "2026-12-22T18:10:18+08:00",
   "budget": {
     "capCny": 3,
-    "spentCny": 1.053695,
-    "remainingCny": 1.946305,
+    "spentCny": 0,
+    "remainingCny": 3,
     "status": "OK",
     "pricingPhase": "offPeak",
-    "checkedAt": "2026-12-21 18:23 +08"
+    "checkedAt": "2026-12-22 18:10 +08"
   }
 }
