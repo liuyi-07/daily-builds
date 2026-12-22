@@ -1,19 +1,19 @@
 {
-  "state": "running",
-  "stage": "publish",
+  "state": "shipped",
+  "stage": "done",
   "date": "2026-12-22",
   "kind": "small",
   "theme": "AI 上下文与提示词工具",
-  "message": "发布：提示词对撞台已登记并更新根 README / THEMES / BACKLOG 与 journal，正在推送",
+  "message": "已发布：提示词对撞台——把中文提示词贴进来，字面揪出互相打架的规矩、重复和忘了填的占位符",
   "project": "projects/2026-12-22-prompt-collision-checker/",
   "startedAt": "2026-12-22T18:10:18+08:00",
-  "updatedAt": "2026-12-22T18:24:57+08:00",
+  "updatedAt": "2026-12-22T18:25:11+08:00",
   "budget": {
     "capCny": 3,
-    "spentCny": 0.946371,
-    "remainingCny": 2.053629,
+    "spentCny": 0.956016,
+    "remainingCny": 2.043984,
     "status": "OK",
     "pricingPhase": "offPeak",
-    "checkedAt": "2026-12-22 18:24 +08"
+    "checkedAt": "2026-12-22 18:25 +08"
   }
 }
