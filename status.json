@@ -1,19 +1,19 @@
 {
   "state": "running",
-  "stage": "verify",
+  "stage": "publish",
   "date": "2026-12-23",
   "kind": "small",
   "theme": "AI 上下文与提示词工具",
-  "message": "实现完成，开始验证",
+  "message": "验证通过，正在发布",
   "project": "projects/2026-12-23-chat-handoff-desk/",
   "startedAt": "2026-12-23T18:10:20+08:00",
-  "updatedAt": "2026-12-23T18:21:30+08:00",
+  "updatedAt": "2026-12-23T18:24:00+08:00",
   "budget": {
     "capCny": 3,
-    "spentCny": 0.663223,
-    "remainingCny": 2.336777,
+    "spentCny": 0.914175,
+    "remainingCny": 2.085825,
     "status": "OK",
     "pricingPhase": "offPeak",
-    "checkedAt": "2026-12-23 18:21 +08"
+    "checkedAt": "2026-12-23 18:24 +08"
   }
 }
