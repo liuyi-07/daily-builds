@@ -1,0 +1,34 @@
+{
+  "title": "对话交接台",
+  "slug": "2026-12-23-chat-handoff-desk",
+  "kind": "small",
+  "date": "2026-12-23",
+  "theme": "AI 上下文与提示词工具",
+  "audience": "要换新对话继续干活、不想从头复述的中文聊天 AI 用户",
+  "category": "context",
+  "status": "shipped",
+  "summary": "把旧对话整段贴进来，按字面摘出带原言行号、说话人和线索词的五类候选（目标 / 已定 / 约束 / 未决 / 下一步），勾选修改后生成一张带四条交接规则和空栏自检、可直接贴给新对话的交接单；不调模型、不上传。",
+  "before": "换新对话要么从头再讲一遍，要么让旧 AI 再总结一轮——可能漏掉约束或把未决写成已定；自己翻旧记录手抄，又容易漏掉后来改口的要求。",
+  "after": "贴入旧对话点「摘出候选」，看到每条候选出自第几行、谁说的、凭哪个词挑出；勾掉不像的、改两句，点「生成交接单」，10 秒内复制一张带交接规则、五项自检和占位字样检查的交接单。",
+  "howToUse": "打开 https://liuyi-07.github.io/daily-builds/projects/2026-12-23-chat-handoff-desk/ ，或直接双击项目内 index.html；无需安装、账号或网络请求。",
+  "tags": ["ai", "context", "handoff", "prompting", "chinese", "local-first"],
+  "research": [
+    {
+      "name": "WhenReset《换个对话，接着做》",
+      "url": "https://whenreset.wiki/zh/prompts/task-handoff/",
+      "gap": "公开页面自述并实测打开 HTTP 200：免费、复制即用的提示词，发到正在做任务的旧对话里让 AI 整理进度，再把回复带到新对话。要旧 AI 再总结一轮（依赖旧对话还能用、多花一次模型回复）；结果由模型生成，可能漏约束或改写原话；没有带原文行号的候选供逐条核对，也没有交接规则与空栏自检。"
+    },
+    {
+      "name": "算粒 AI《智能体交接说明提示词》",
+      "url": "https://ai.notvitamin.com/learn/prompts/agent-session-handoff/",
+      "gap": "公开页面自述并实测打开 HTTP 200：上下文快满或换人接手时用的提示词模板，一处空要填、填好一键复制，可用于 ChatGPT、Claude、Gemini、Kimi 等。仍是提示词模板：要用户自己填或交给旧 AI 生成；不读贴入的旧对话、不摘带行号候选、不检查哪栏没写，不是零模型调用的本地页面。"
+    },
+    {
+      "name": "BaseToolbox — Meeting Notes Summarizer（Local AI Minutes & Actions）",
+      "url": "https://basetoolbox.com/meeting-notes-summarizer/",
+      "gap": "仅搜索摘要（未打开全文）：自述把粘贴或导入的会议转写整理成带来源引用的纪要、决定、风险、未决问题和行动项，在浏览器本地处理。面向会议纪要/行动项，不是接给下一个 AI 对话的交接单；摘要未见交接规则、候选勾选与原言行号。是否用浏览器端模型未核实。"
+    }
+  ],
+  "verifiedBy": "2026-12-23：引擎单测 36/36 通过；本机 Chrome headless（原生 CDP）ui-check 125/125 通过（0 未捕获异常、0 console error、0 外部请求），示例 21 行 → 658 字 → 10 条候选（目标 1 / 已定 3 / 约束 2 / 未决 2 / 下一步 2）→ 606 字交接单；勾选填入、过期提示与再生成、空栏与占位符自检、复制成功与手动回退、XSS 文本化、Ctrl+Enter、320–1440 px 无横向溢出且字段不被截住、无 4xx/5xx 均通过。详见项目 README。",
+  "costCny": 0.8095
+}

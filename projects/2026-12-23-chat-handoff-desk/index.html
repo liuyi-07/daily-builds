@@ -1,0 +1,903 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>对话交接台 · 换新对话前，把旧对话摘成一张交接单</title>
+<meta name="description" content="换新对话之前，把旧对话里的目标、已定、约束、未决和下一步，按字面线索摘成一张交接单。不调模型、不上传，离线可用。">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23221c15'/%3E%3Ctext x='32' y='45' font-size='36' text-anchor='middle' fill='%23fdf8ee' font-family='serif'%3E%E6%8E%A5%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    --paper: #f2ecdf;
+    --paper-2: #fcf9f2;
+    --paper-3: #fffdf8;
+    --ink: #221c15;
+    --ink-soft: #5c5245;
+    --ink-faint: #8c8070;
+    --rule: #d6cab5;
+    --rule-soft: #e4dac7;
+    --vermilion: #b23a24;
+    --focus: #2a6fbd;
+    --serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif;
+    --sans: "Noto Sans SC", "Source Han Sans SC", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+    --mono: "Cascadia Mono", "Consolas", "Sarasa Mono SC", "Noto Sans Mono CJK SC", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; scroll-padding-top: 12px; }
+  body {
+    margin: 0;
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.65;
+    color: var(--ink);
+    background-color: var(--paper);
+    background-image:
+      radial-gradient(rgba(96, 74, 40, 0.055) 1px, transparent 1.2px),
+      linear-gradient(180deg, #f6f1e6 0%, #f0e9dc 60%, #ece4d4 100%);
+    background-size: 20px 20px, 100% 100%;
+    background-attachment: fixed;
+    overflow-wrap: break-word;
+  }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+  .skip {
+    position: absolute; left: -999px; top: 8px; z-index: 60;
+    background: var(--ink); color: #fdf8ee; padding: 8px 14px; border-radius: 8px;
+  }
+  .skip:focus { left: 12px; }
+  .page { width: 100%; max-width: 920px; margin: 0 auto; padding: 0 20px 48px; }
+
+  /* ── 台头 ── */
+  .masthead { padding: 30px 0 6px; }
+  .mast-meta {
+    display: flex; flex-wrap: wrap; gap: 4px 14px;
+    font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.14em;
+    color: var(--ink-soft); text-transform: uppercase;
+  }
+  .mast-meta span:first-child { color: var(--vermilion); font-weight: 700; }
+  .mast-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-top: 10px; }
+  .kicker {
+    margin: 0; font-size: 0.82rem; letter-spacing: 0.34em; color: var(--vermilion);
+    font-weight: 700;
+  }
+  h1 {
+    font-family: var(--serif); font-weight: 900; margin: 2px 0 6px;
+    font-size: clamp(2.5rem, 8vw, 4.1rem); line-height: 1.1; letter-spacing: 0.03em;
+  }
+  .lede { margin: 0; max-width: 37em; color: var(--ink-soft); font-size: 0.96rem; }
+  .lede strong { color: var(--ink); box-shadow: inset 0 -0.42em 0 rgba(178, 58, 36, 0.16); padding: 0 2px; }
+  .stamp {
+    flex: 0 0 auto; transform: rotate(-4deg); border: 2px solid var(--vermilion);
+    color: var(--vermilion); border-radius: 8px; padding: 6px 12px 5px; text-align: center;
+    line-height: 1.2; margin-bottom: 8px; opacity: 0.9;
+  }
+  .stamp span { display: block; font-size: 0.62rem; letter-spacing: 0.34em; margin-left: 0.34em; font-weight: 700; }
+  .stamp strong { display: block; font-family: var(--mono); font-size: 1.02rem; letter-spacing: 0.02em; }
+  .stamp small { display: block; font-size: 0.6rem; letter-spacing: 0.06em; }
+
+  .roadmap {
+    list-style: none; margin: 20px 0 0; padding: 0;
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 0;
+    font-size: 0.86rem; color: var(--ink-soft);
+  }
+  .roadmap li { display: flex; align-items: baseline; gap: 7px; padding: 4px 0; }
+  .roadmap li span { font-family: var(--mono); font-weight: 700; color: var(--vermilion); font-size: 0.78rem; letter-spacing: 0.04em; }
+  .roadmap li + li::before { content: "→"; margin: 0 12px; color: #b6a88f; }
+
+  /* ── 卡片 ── */
+  main { display: block; }
+  .card {
+    background: var(--paper-2);
+    border: 1px solid var(--rule);
+    border-radius: 16px;
+    padding: 22px 24px 20px;
+    margin-top: 16px;
+    box-shadow: inset 0 1px 0 #ffffff, 0 16px 36px -28px rgba(70, 50, 20, 0.55);
+  }
+  .card-head { display: flex; align-items: flex-start; gap: 13px; margin-bottom: 12px; }
+  .step-no {
+    flex: 0 0 34px; width: 34px; height: 34px; margin-top: 2px;
+    display: grid; place-items: center; border-radius: 50%;
+    background: var(--ink); color: #fdf8ee;
+    font-family: var(--mono); font-size: 0.8rem; font-weight: 700; letter-spacing: 0.02em;
+  }
+  .card-head > div { min-width: 0; }
+  h2 {
+    margin: 0; font-family: var(--serif); font-weight: 800;
+    font-size: 1.4rem; line-height: 1.35; letter-spacing: 0.01em;
+  }
+  h2 small { font-family: var(--sans); font-weight: 500; font-size: 0.78rem; color: var(--ink-soft); letter-spacing: 0; margin-left: 6px; }
+  .sub { margin: 4px 0 0; color: var(--ink-soft); font-size: 0.89rem; }
+
+  textarea {
+    display: block; width: 100%; font: inherit; color: var(--ink);
+    background: var(--paper-3); border: 1px solid #cbbda4; border-radius: 12px;
+    padding: 11px 13px; line-height: 1.7; resize: vertical;
+    box-shadow: inset 0 1px 2px rgba(60, 40, 10, 0.06);
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  textarea::placeholder { color: #9d907d; }
+  textarea:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px rgba(34, 28, 21, 0.1), inset 0 1px 2px rgba(60, 40, 10, 0.05); }
+  .raw { min-height: 214px; font-size: 0.94rem; }
+  .brief {
+    min-height: 360px; font-family: var(--mono); font-size: 0.85rem;
+    line-height: 1.8; background: #fffef9; margin-top: 10px;
+  }
+
+  .row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; margin-top: 6px; align-items: center; }
+  .hint { font-size: 0.8rem; color: var(--ink-soft); margin: 0; }
+  .fineprint {
+    margin: 12px 0 0; padding-top: 10px; border-top: 1px dashed var(--rule);
+    font-size: 0.8rem; color: var(--ink-soft);
+  }
+
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 9px 10px; margin-top: 14px; }
+  .btn {
+    font: inherit; font-size: 0.9rem; font-weight: 600; line-height: 1.3;
+    border-radius: 999px; padding: 9px 18px; cursor: pointer;
+    border: 1px solid #b3a48b; background: transparent; color: var(--ink);
+    transition: background 0.15s, transform 0.08s, box-shadow 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn:hover { background: #efe7d6; }
+  .btn:active { transform: translateY(1px); }
+  .btn.primary { background: var(--ink); border-color: var(--ink); color: #fdf8ee; box-shadow: 0 2px 0 #0e0b08; }
+  .btn.primary:hover { background: #3a3127; }
+  .btn.small { font-size: 0.82rem; padding: 6px 14px; }
+  .btn.ghost { border-color: transparent; color: var(--ink-soft); text-decoration: underline; text-underline-offset: 3px; padding-left: 8px; padding-right: 8px; }
+  .btn:focus-visible, textarea:focus-visible, .cand input:focus-visible, a:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+  /* ── 候选 ── */
+  .cand-empty {
+    margin: 0; padding: 16px 16px; border: 1px dashed #cbbda4; border-radius: 12px;
+    color: var(--ink-soft); font-size: 0.88rem; background: rgba(255, 253, 248, 0.5);
+  }
+  .cand-group {
+    --k-color: var(--ink);
+    margin-top: 12px; padding: 9px 14px 6px 14px;
+    border-left: 3px solid var(--k-color); border-radius: 3px 12px 12px 3px;
+    background: #f8f2e6;
+  }
+  .k-goal, .tom-goal { --k-color: #b23a24; }
+  .k-decided, .tom-decided { --k-color: #1f5c4e; }
+  .k-constraint, .tom-constraint { --k-color: #8c5c0a; }
+  .k-open, .tom-open { --k-color: #5a3f86; }
+  .k-next, .tom-next { --k-color: #1d4f78; }
+  .group-head { display: flex; align-items: center; gap: 8px; padding-bottom: 4px; }
+  .group-head .mark { font-family: var(--mono); font-weight: 800; color: var(--k-color); width: 1.1em; text-align: center; font-size: 1.02rem; line-height: 1; }
+  .group-head h3 { margin: 0; font-size: 0.95rem; font-weight: 700; letter-spacing: 0.02em; }
+  .group-head .count { margin-left: auto; font-size: 0.74rem; color: var(--ink-soft); background: #ebe1ce; border-radius: 999px; padding: 1px 9px; white-space: nowrap; }
+  .cand { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 8px 0; border-top: 1px dashed #dfd3bf; cursor: pointer; }
+  .cand input {
+    appearance: none; -webkit-appearance: none; flex: 0 0 18px; width: 18px; height: 18px; margin: 3px 0 0;
+    border: 1.5px solid #8d7f6a; border-radius: 5px; background: var(--paper-3);
+    display: grid; place-content: center; cursor: pointer;
+  }
+  .cand input::before {
+    content: ""; width: 10px; height: 10px; background: #fdf8ee; transform: scale(0);
+    clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+    transition: transform 0.1s;
+  }
+  .cand input:checked { background: var(--ink); border-color: var(--ink); }
+  .cand input:checked::before { transform: scale(1); }
+  .cand-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .cand-text { font-size: 0.92rem; line-height: 1.6; overflow-wrap: anywhere; }
+  .cand-meta { font-size: 0.73rem; color: var(--ink-soft); }
+  .cand-meta.from-ai { color: #8c5c0a; font-weight: 600; }
+  .cand:not(.is-on) .cand-text { color: #93877a; }
+  .cand-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-top: 14px; }
+  .bar-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+
+  /* ── 五栏 ── */
+  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 13px 14px; }
+  .field {
+    --k-color: var(--ink);
+    display: flex; flex-direction: column; gap: 5px; min-width: 0;
+    border-left: 3px solid var(--k-color); padding-left: 11px;
+  }
+  .field-goal, .field-decided, .field-next { grid-column: 1 / -1; }
+  .field label { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 7px; font-size: 0.92rem; font-weight: 700; cursor: pointer; }
+  .field label .mark { font-family: var(--mono); font-weight: 800; color: var(--k-color); }
+  .field label em { font-style: normal; font-weight: 400; font-size: 0.76rem; color: var(--ink-soft); }
+  .field textarea { min-height: 74px; font-size: 0.92rem; overflow-y: hidden; }
+  .field-goal textarea { min-height: 62px; }
+
+  /* ── 自检 ── */
+  .audit { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 20px; }
+  .audit li { display: flex; align-items: flex-start; gap: 8px; padding: 6px 0 5px; border-bottom: 1px dotted #dbcfba; font-size: 0.87rem; line-height: 1.55; min-width: 0; }
+  .audit li.audit-empty { grid-column: 1 / -1; display: block; color: var(--ink-soft); border-bottom: none; padding: 8px 0; }
+  .audit .badge { flex: 0 0 1.2em; width: 1.2em; text-align: center; font-family: var(--mono); font-weight: 800; }
+  .audit li.ok .badge { color: #1f5c4e; }
+  .audit li.miss .badge { color: var(--vermilion); }
+  .audit .audit-body { min-width: 0; }
+  .audit .audit-body strong { font-weight: 700; margin-right: 4px; }
+  .audit .note { color: var(--ink-soft); font-size: 0.79rem; }
+  .audit li.miss .note { color: #8a3a1f; }
+  .audit-sum { margin: 9px 0 0; font-size: 0.83rem; color: var(--ink-soft); }
+  .stale { margin: 10px 0 0; padding: 8px 12px; border-radius: 9px; border: 1px solid #e3c07a; background: #fff2d6; color: #6b4a05; font-size: 0.83rem; }
+  [hidden] { display: none !important; }
+
+  /* ── 页脚 / 提示 ── */
+  .foot { margin-top: 30px; padding-top: 15px; border-top: 1px solid var(--rule); color: var(--ink-soft); font-size: 0.8rem; }
+  .foot p { margin: 0 0 4px; }
+  .foot strong { color: var(--ink); }
+  .toast {
+    position: fixed; left: 50%; bottom: 22px; z-index: 50; transform: translate(-50%, 14px); opacity: 0;
+    pointer-events: none; max-width: calc(100vw - 28px); text-align: center;
+    background: var(--ink); color: #fdf8ee; padding: 10px 17px; border-radius: 999px;
+    font-size: 0.86rem; box-shadow: 0 12px 30px -12px rgba(0, 0, 0, 0.5);
+    transition: opacity 0.18s, transform 0.18s;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  dialog {
+    width: min(560px, calc(100vw - 26px)); padding: 20px; border-radius: 16px;
+    border: 1px solid #b3a48b; background: var(--paper-2); color: var(--ink);
+    box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.45);
+  }
+  dialog::backdrop { background: rgba(30, 24, 16, 0.48); }
+  dialog h2 { font-size: 1.2rem; margin-bottom: 4px; }
+  dialog p { margin: 0 0 10px; font-size: 0.88rem; color: var(--ink-soft); }
+  dialog textarea { min-height: 170px; font-family: var(--mono); font-size: 0.8rem; }
+  kbd { font-family: var(--mono); font-size: 0.78rem; background: #ece3d2; border: 1px solid #c6b79c; border-radius: 4px; padding: 1px 5px; }
+  .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+
+  @media (max-width: 720px) {
+    .page { padding: 0 14px 40px; }
+    .masthead { padding-top: 22px; }
+    .card { padding: 17px 15px 16px; border-radius: 14px; }
+    .step-no { flex-basis: 30px; width: 30px; height: 30px; font-size: 0.74rem; }
+    h2 { font-size: 1.22rem; }
+    .fields { grid-template-columns: 1fr; }
+    .field-goal, .field-decided, .field-next { grid-column: auto; }
+    .audit { grid-template-columns: 1fr; }
+    .cand-group { padding: 8px 10px 5px 11px; }
+    .roadmap li + li::before { margin: 0 8px; }
+  }
+  @media (max-width: 520px) {
+    .stamp { display: none; }
+    .roadmap { font-size: 0.79rem; }
+    .roadmap li + li::before { margin: 0 6px; }
+    .btn { padding: 9px 15px; }
+    .btn.small { padding: 6px 12px; }
+    .group-head h3 { font-size: 0.9rem; }
+    .cand-text { font-size: 0.89rem; }
+    .brief { font-size: 0.8rem; }
+    .cand-bar { align-items: flex-start; flex-direction: column; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; scroll-behavior: auto !important; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#step1">跳到第一步：贴旧对话</a>
+
+<div class="page">
+
+  <header class="masthead">
+    <div class="mast-meta"><span>daily-builds</span><span>2026-12-23 · 今日小项目</span><span>离线 · 零依赖</span></div>
+    <div class="mast-row">
+      <div>
+        <p class="kicker">换新对话之前</p>
+        <h1>对话交接台</h1>
+        <p class="lede">旧对话里谈好的目标、已定、约束、未决和下一步，摘成一张新窗口接得住的<strong>交接单</strong>。不调模型、不上传；只按原文里的字面线索挑候选，挑哪条由你定。</p>
+      </div>
+      <div class="stamp" aria-hidden="true"><span>交接单</span><strong>No. 12·23</strong><small>五格柜台</small></div>
+    </div>
+    <ol class="roadmap" aria-label="四步流程">
+      <li><span>01</span>贴旧对话</li>
+      <li><span>02</span>挑候选</li>
+      <li><span>03</span>改五栏</li>
+      <li><span>04</span>自检复制</li>
+    </ol>
+  </header>
+
+  <main>
+
+    <section class="card" id="step1" aria-labelledby="h-step1">
+      <div class="card-head">
+        <span class="step-no" aria-hidden="true">01</span>
+        <div>
+          <h2 id="h-step1">贴进一段旧对话</h2>
+          <p class="sub">整段复制过来就行，不用先整理；只贴你觉得要紧的那几句也可以。</p>
+        </div>
+      </div>
+      <label class="sr-only" for="raw-input">旧对话原文</label>
+      <textarea id="raw-input" class="raw" rows="10" spellcheck="false" placeholder="把旧对话粘贴到这里……&#10;&#10;比如：&#10;我：我想给实验室的新同学做一次 30 分钟的入门分享，周六晚上前要定下内容。&#10;AI：先定主线会比较好推进。&#10;我：决定用「三步读论文法」做主线。&#10;我：时间还没定，等老师回复。&#10;我：下一步先做 6 页幻灯片。"></textarea>
+      <div class="row">
+        <span id="char-count" class="hint">0 字</span>
+        <span class="hint">在框里按 Ctrl + Enter 也能摘</span>
+      </div>
+      <div class="actions">
+        <button id="btn-extract" class="btn primary" type="button">摘出候选 ↓</button>
+        <button id="btn-sample" class="btn" type="button">填入示例对话</button>
+        <button id="btn-clear" class="btn ghost" type="button">清空重来</button>
+      </div>
+      <p class="fineprint">只认字面线索：「我要做 / 决定 / 必须 / 待定 / 下一步」以及「要不要…？」这类句子会被挑出来，别的句子不硬凑。代码块和表格行不扫。带「我：」「AI：」前缀或「## 用户」小标题的，会顺带记下是谁说的。</p>
+    </section>
+
+    <section class="card" id="step2" aria-labelledby="h-step2">
+      <div class="card-head">
+        <span class="step-no" aria-hidden="true">02</span>
+        <div>
+          <h2 id="h-step2">认领候选<small>不像的勾掉，漏了的到第 3 步自己补</small></h2>
+          <p class="sub" id="extract-note">还没摘：点上面的「摘出候选」，这里会按五类摆出来；每条都带着它出自原文第几行。</p>
+        </div>
+      </div>
+      <div id="cand-groups" class="cand-groups">
+        <p class="cand-empty">候选会一条条出现在这里，按「目标 / 已定 / 约束 / 未决 / 下一步」分好堆，默认全勾上。</p>
+      </div>
+      <div id="cand-bar" class="cand-bar" hidden>
+        <span id="sel-count" class="hint"></span>
+        <div class="bar-buttons">
+          <button id="btn-all" class="btn small" type="button">全选</button>
+          <button id="btn-none" class="btn small" type="button">全不选</button>
+          <button id="btn-fill" class="btn primary small" type="button">把勾选的填进第 3 步 ↓</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" id="step3" aria-labelledby="h-step3">
+      <div class="card-head">
+        <span class="step-no" aria-hidden="true">03</span>
+        <div>
+          <h2 id="h-step3">写清五栏<small>空着可以，但接手的人会先来问你</small></h2>
+          <p class="sub">候选只是草稿。哪句该算「已定」、哪句只是随口一提，只有你知道——在这里改到准确。</p>
+        </div>
+      </div>
+      <div class="fields">
+        <div class="field field-goal tom-goal">
+          <label for="f-goal"><span class="mark" aria-hidden="true">◎</span>这次要完成什么 <em>最要紧的一栏：一句话说清要交出的结果，带上期限</em></label>
+          <textarea id="f-goal" rows="2" placeholder="例：给实验室新同学做一次 30 分钟的「怎么用 AI 读论文」入门分享，周六晚上前定下全部内容。"></textarea>
+        </div>
+        <div class="field field-decided tom-decided">
+          <label for="f-decided"><span class="mark" aria-hidden="true">✓</span>已经定下的事 <em>拍板了的做法，每行一条</em></label>
+          <textarea id="f-decided" rows="3" placeholder="例：决定用「三步读论文法」做主线。&#10;例：示例论文就用实验室 2024 年那篇短论文。"></textarea>
+        </div>
+        <div class="field field-constraint tom-constraint">
+          <label for="f-constraint"><span class="mark" aria-hidden="true">!</span>必须守住的约束 <em>不能做什么、一定要用什么</em></label>
+          <textarea id="f-constraint" rows="3" placeholder="例：PPT 必须用实验室的老模板。&#10;例：不要讲模型原理。"></textarea>
+        </div>
+        <div class="field field-open tom-open">
+          <label for="f-open"><span class="mark" aria-hidden="true">?</span>还没定的问题 <em>待定、等谁回复，别让新对话当成定论</em></label>
+          <textarea id="f-open" rows="3" placeholder="例：时间还没定，等老师回复。&#10;例：要不要留 5 分钟提问？"></textarea>
+        </div>
+        <div class="field field-next tom-next">
+          <label for="f-next"><span class="mark" aria-hidden="true">→</span>下一步 <em>接手后第一件具体的事</em></label>
+          <textarea id="f-next" rows="2" placeholder="例：下一步先做 6 页幻灯片，周三晚上自己检查一遍。"></textarea>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="btn-build" class="btn primary" type="button">生成交接单 ↓</button>
+        <span class="hint">生成后还能回来改字，再点一次，稿子会跟着更新。</span>
+      </div>
+    </section>
+
+    <section class="card" id="step4" aria-labelledby="h-step4">
+      <div class="card-head">
+        <span class="step-no" aria-hidden="true">04</span>
+        <div>
+          <h2 id="h-step4">自检，然后带走</h2>
+          <p class="sub">交接单开头写明了四条规矩：以这张单为准、没写的先问我、未决不是决定、没说完成就当作还没完成。</p>
+        </div>
+      </div>
+      <ul id="audit-list" class="audit" aria-label="交接单自检">
+        <li class="audit-empty">生成后，这里会逐项显示：五栏写了没有，有没有忘了换掉的占位字样。</li>
+      </ul>
+      <p id="audit-sum" class="audit-sum" aria-live="polite"></p>
+      <p id="stale-note" class="stale" hidden>你刚改过第 3 步，下面还是上一版。再点一次「生成交接单」更新它。</p>
+      <label class="sr-only" for="brief-out">生成的交接单</label>
+      <textarea id="brief-out" class="brief" rows="20" readonly spellcheck="false" aria-describedby="audit-sum" placeholder="点上面第 3 步的「生成交接单」，完整的话会出现在这里。"></textarea>
+      <div class="actions">
+        <button id="btn-copy" class="btn primary" type="button">复制交接单</button>
+        <span id="brief-count" class="hint" aria-live="polite"></span>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="foot">
+    <p><strong>对话交接台</strong> · 一个页面做一件事：换对话前，把该交代的交代清楚。</p>
+    <p>全程离线：没有接口、没有账号、没有埋点，内容只在眼前这个标签页里；刷新或关掉就没了，复制走才算数。</p>
+    <p>它不替你判断哪句重要——自动摘的只是候选，挑与不挑，最后都在你手上。</p>
+  </footer>
+
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+
+<dialog id="copy-dialog" aria-labelledby="copy-title">
+  <h2 id="copy-title">浏览器没让页面直接写剪贴板</h2>
+  <p>交接单已经在下面全选好了：按 <kbd>Ctrl</kbd> + <kbd>C</kbd>（Mac 按 ⌘ + C）复制，再关掉这个框。也可以点「全选」再手动复制。</p>
+  <label class="sr-only" for="dialog-text">交接单全文</label>
+  <textarea id="dialog-text" rows="10" readonly spellcheck="false"></textarea>
+  <div class="dialog-actions">
+    <button id="dialog-select" class="btn small" type="button">全选</button>
+    <button id="dialog-close" class="btn small primary" type="button">关掉</button>
+  </div>
+</dialog>
+
+<script src="engine.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var H = window.ChatHandoff;
+  if (!H) return;
+
+  var KIND_ORDER = H.KIND_ORDER;
+  var META = H.KIND_META;
+  var REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  function $(id) { return document.getElementById(id); }
+  function el(tag, className, text) {
+    var n = document.createElement(tag);
+    if (className) n.className = className;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  var els = {
+    raw: $('raw-input'),
+    charCount: $('char-count'),
+    btnExtract: $('btn-extract'),
+    btnSample: $('btn-sample'),
+    btnClear: $('btn-clear'),
+    extractNote: $('extract-note'),
+    groups: $('cand-groups'),
+    bar: $('cand-bar'),
+    selCount: $('sel-count'),
+    btnAll: $('btn-all'),
+    btnNone: $('btn-none'),
+    btnFill: $('btn-fill'),
+    btnBuild: $('btn-build'),
+    audit: $('audit-list'),
+    auditSum: $('audit-sum'),
+    stale: $('stale-note'),
+    brief: $('brief-out'),
+    briefCount: $('brief-count'),
+    btnCopy: $('btn-copy'),
+    toast: $('toast'),
+    dialog: $('copy-dialog'),
+    dialogText: $('dialog-text'),
+    dialogSelect: $('dialog-select'),
+    dialogClose: $('dialog-close')
+  };
+
+  var fieldEls = {
+    goal: $('f-goal'),
+    decided: $('f-decided'),
+    constraint: $('f-constraint'),
+    open: $('f-open'),
+    next: $('f-next')
+  };
+
+  var DEFAULT_NOTE = els.extractNote.textContent;
+  var DEFAULT_EMPTY = '还没摘：点上面的「摘出候选」，这里会按五类摆出来，每条都带着它出自原文第几行。';
+  var DEFAULT_AUDIT = '生成后，这里会逐项显示：五栏写了没有，有没有忘了换掉的占位字样。';
+
+  var state = {
+    candidates: [],
+    selected: {},
+    stats: null,
+    brief: '',
+    stale: false
+  };
+
+  var toastTimer = null;
+  function toast(msg) {
+    els.toast.textContent = msg;
+    els.toast.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { els.toast.classList.remove('show'); }, 3800);
+  }
+
+  function scrollTo(node) {
+    if (node && node.scrollIntoView) {
+      node.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' });
+    }
+  }
+
+  /* ---------- 候选渲染 ---------- */
+
+  function countSelected() {
+    var n = 0;
+    for (var i = 0; i < state.candidates.length; i++) {
+      if (state.selected[state.candidates[i].id]) n++;
+    }
+    return n;
+  }
+
+  function selectedIds() {
+    var out = [];
+    for (var i = 0; i < state.candidates.length; i++) {
+      if (state.selected[state.candidates[i].id]) out.push(state.candidates[i].id);
+    }
+    return out;
+  }
+
+  function updateSelCount() {
+    els.selCount.textContent = '已选 ' + countSelected() + ' / ' + state.candidates.length + ' 条';
+  }
+
+  function keeptTotal(stats) {
+    var n = 0;
+    for (var i = 0; i < KIND_ORDER.length; i++) n += stats.perKind[KIND_ORDER[i]] || 0;
+    return n;
+  }
+
+  function kindCountsText(perKind) {
+    var parts = [];
+    for (var i = 0; i < KIND_ORDER.length; i++) {
+      var k = KIND_ORDER[i];
+      if (perKind[k] > 0) parts.push(META[k].short + ' ' + perKind[k]);
+    }
+    return parts.join(' · ');
+  }
+
+  function noteFor(stats) {
+    if (!stats) return DEFAULT_NOTE;
+    var kept = keeptTotal(stats);
+    var head = '扫过 ' + stats.lines + ' 行、' + stats.sentences + ' 句';
+    if (kept === 0) {
+      return head + '，没认出带着明显线索的句子。可以换一段对话，或直接到第 3 步按五栏手写。';
+    }
+    var parts = [head];
+    parts.push('摘出 ' + kept + ' 条候选（' + kindCountsText(stats.perKind) + '）');
+    var dropped = [];
+    for (var i = 0; i < KIND_ORDER.length; i++) {
+      var k = KIND_ORDER[i];
+      if (stats.dropped[k] > 0) dropped.push(META[k].short + ' ' + stats.dropped[k] + ' 条');
+    }
+    var tail = '';
+    if (dropped.length) tail += '同类的候选太多，较弱的 ' + dropped.join('、') + ' 没有放进来，怕你被淹没；需要的在第 3 步手补。';
+    if (stats.skippedCode) tail += '跳过代码块 ' + stats.skippedCode + ' 行。';
+    if (stats.skippedTable) tail += '跳过表格行 ' + stats.skippedTable + ' 行。';
+    if (stats.truncated) tail += '原文超过 ' + H.MAX_CHARS.toLocaleString('zh-CN') + ' 字，只看了前面。';
+    return parts.join('；') + '。' + tail;
+  }
+
+  function showEmptyCandidates(msg) {
+    els.groups.textContent = '';
+    els.groups.appendChild(el('p', 'cand-empty', msg));
+    els.bar.hidden = true;
+  }
+
+  function renderCandidates() {
+    els.groups.textContent = '';
+    if (!state.candidates.length) {
+      showEmptyCandidates('扫过了，但没哪句带着明显线索。自动挑不出来的时候，直接到第 3 步按五栏自己写——不硬凑也是对的。');
+      return;
+    }
+    var buckets = {};
+    for (var i = 0; i < KIND_ORDER.length; i++) buckets[KIND_ORDER[i]] = [];
+    for (var j = 0; j < state.candidates.length; j++) buckets[state.candidates[j].kind].push(state.candidates[j]);
+
+    for (var k = 0; k < KIND_ORDER.length; k++) {
+      var kind = KIND_ORDER[k];
+      var items = buckets[kind];
+      if (!items.length) continue;
+
+      var group = el('section', 'cand-group k-' + kind);
+      group.setAttribute('aria-label', META[kind].label + '，' + items.length + ' 条候选');
+      var head = el('div', 'group-head');
+      var mark = el('span', 'mark', META[kind].mark);
+      mark.setAttribute('aria-hidden', 'true');
+      head.appendChild(mark);
+      head.appendChild(el('h3', '', META[kind].label));
+      head.appendChild(el('span', 'count', items.length + ' 条'));
+      group.appendChild(head);
+
+      for (var t = 0; t < items.length; t++) {
+        (function (c) {
+          var row = el('label', 'cand');
+          row.setAttribute('for', 'pick-' + c.id);
+          if (state.selected[c.id]) row.classList.add('is-on');
+          var box = document.createElement('input');
+          box.type = 'checkbox';
+          box.id = 'pick-' + c.id;
+          box.value = c.id;
+          box.checked = !!state.selected[c.id];
+          box.setAttribute('data-cand', c.id);
+          var body = el('span', 'cand-body');
+          body.appendChild(el('span', 'cand-text', c.text));
+          var who = c.speaker === 'user' ? '你说的' : (c.speaker === 'ai' ? 'AI 说的 · 请确认它还算数' : '原文没标说话人');
+          var meta = el('span', 'cand-meta' + (c.speaker === 'ai' ? ' from-ai' : ''));
+          meta.textContent = '第 ' + c.line + ' 行 · ' + who + ' · 线索「' + c.cue + '」';
+          body.appendChild(meta);
+          row.appendChild(box);
+          row.appendChild(body);
+          group.appendChild(row);
+        })(items[t]);
+      }
+      els.groups.appendChild(group);
+    }
+    els.bar.hidden = false;
+    updateSelCount();
+  }
+
+  function setAll(on) {
+    for (var i = 0; i < state.candidates.length; i++) {
+      var id = state.candidates[i].id;
+      if (on) state.selected[id] = true;
+      else delete state.selected[id];
+    }
+    var boxes = els.groups.querySelectorAll('input[data-cand]');
+    for (var b = 0; b < boxes.length; b++) {
+      boxes[b].checked = on;
+      var row = boxes[b].closest ? boxes[b].closest('.cand') : boxes[b].parentNode;
+      if (row && row.classList) row.classList.toggle('is-on', on);
+    }
+    updateSelCount();
+  }
+
+  /* ---------- 四步动作 ---------- */
+
+  function syncCharCount() {
+    els.charCount.textContent = els.raw.value.length.toLocaleString('zh-CN') + ' 字';
+  }
+
+  function doExtract() {
+    var raw = els.raw.value;
+    if (!raw.trim()) {
+      toast('先贴一段旧对话，或点「填入示例对话」看一遍。');
+      try { els.raw.focus(); } catch (e) {}
+      return;
+    }
+    var res = H.extractCandidates(raw);
+    state.candidates = res.candidates;
+    state.stats = res.stats;
+    state.selected = {};
+    for (var i = 0; i < res.candidates.length; i++) state.selected[res.candidates[i].id] = true;
+    els.extractNote.textContent = noteFor(res.stats);
+    renderCandidates();
+    if (res.candidates.length) {
+      toast('摘出 ' + res.candidates.length + ' 条候选，先都勾上——把不像的勾掉。');
+    } else {
+      toast('没认出带线索的句子，直接到第 3 步手写也行。');
+    }
+    scrollTo($('step2'));
+  }
+
+  els.groups.addEventListener('change', function (e) {
+    var box = e.target;
+    if (!box || box.type !== 'checkbox' || !box.getAttribute('data-cand')) return;
+    var id = box.getAttribute('data-cand');
+    if (box.checked) state.selected[id] = true;
+    else delete state.selected[id];
+    var row = box.closest ? box.closest('.cand') : box.parentNode;
+    if (row && row.classList) row.classList.toggle('is-on', box.checked === true);
+    updateSelCount();
+  });
+
+  function markStale() {
+    if (!state.brief) return;
+    state.stale = true;
+    els.stale.hidden = false;
+  }
+
+  function readFields() {
+    var out = {};
+    for (var i = 0; i < KIND_ORDER.length; i++) out[KIND_ORDER[i]] = fieldEls[KIND_ORDER[i]].value;
+    return out;
+  }
+
+  /* 五个栏随内容长高：窄屏换行多，别让写好的字被框藏起来 */
+  function autoGrow(ta) {
+    if (!ta) return;
+    ta.style.height = 'auto';
+    ta.style.height = (ta.scrollHeight + 2) + 'px';
+  }
+  function autoGrowFields() {
+    for (var i = 0; i < KIND_ORDER.length; i++) autoGrow(fieldEls[KIND_ORDER[i]]);
+  }
+
+  function doFill() {
+    if (!state.candidates.length) {
+      toast('上面还没有候选；可以在第 3 步直接手写。');
+      return;
+    }
+    if (countSelected() === 0) {
+      toast('一条都没勾。先在候选里挑几条，或者直接到第 3 步手写。');
+      return;
+    }
+    var ids = selectedIds();
+    var filled = H.fillFields(state.candidates, ids);
+    for (var i = 0; i < KIND_ORDER.length; i++) fieldEls[KIND_ORDER[i]].value = filled[KIND_ORDER[i]];
+    autoGrowFields();
+    markStale();
+    toast('已填入 ' + ids.length + ' 条候选。第 3 步五个框被重填过，都可以继续改。');
+    scrollTo($('step3'));
+  }
+
+  function renderAudit(summary, fields) {
+    els.audit.textContent = '';
+    for (var i = 0; i < summary.items.length; i++) {
+      var item = summary.items[i];
+      var li = el('li', item.ok ? 'ok' : 'miss');
+      var badge = el('span', 'badge', item.ok ? '✓' : (item.key === 'placeholder' ? '▲' : '○'));
+      badge.setAttribute('aria-hidden', 'true');
+      li.appendChild(badge);
+      var body = el('span', 'audit-body');
+      var name = item.key === 'placeholder' ? '占位字样' : item.label;
+      body.appendChild(el('strong', '', name));
+      var note;
+      if (item.key === 'placeholder') {
+        note = item.ok ? '没发现 TODO / 待填之类的字样' : item.note;
+      } else if (item.ok) {
+        note = '已写 ' + H.toLines(fields[item.key]).length + ' 条';
+      } else {
+        note = item.note;
+      }
+      body.appendChild(el('span', 'note', note));
+      li.appendChild(body);
+      els.audit.appendChild(li);
+    }
+  }
+
+  function doBuild() {
+    var fields = readFields();
+    var summary = H.auditFields(fields);
+    if (summary.filled === 0) {
+      toast('五个栏都是空的。至少先写一句「这次要完成什么」。');
+      try { fieldEls.goal.focus(); } catch (e) {}
+      scrollTo($('step3'));
+      return;
+    }
+    state.brief = H.composeBrief(fields);
+    state.stale = false;
+    els.brief.value = state.brief;
+    els.brief.scrollTop = 0;
+    try { els.brief.setSelectionRange(0, 0); } catch (e) {}
+    els.stale.hidden = true;
+    els.briefCount.textContent = state.brief.length.toLocaleString('zh-CN') + ' 字';
+    renderAudit(summary, fields);
+    var sum = '五栏写了 ' + summary.filled + ' / 5。';
+    if (summary.missing.length) {
+      sum += '还空着：' + summary.missing.join('、') + '。生成稿会在对应位置写「本单未写」，不会替你编；空着也能先复制。';
+    } else if (summary.placeholders.length) {
+      sum += '五栏都有内容，但发出去之前先把待填字样换掉。';
+    } else {
+      sum += '五栏都有内容，也没发现待填字样。';
+    }
+    els.auditSum.textContent = sum;
+    toast(summary.filled < 5
+      ? '交接单已生成，还有 ' + summary.missing.length + ' 栏空着（稿里标了「本单未写」）。'
+      : '交接单已生成。看一眼自检，再复制走。');
+    scrollTo($('step4'));
+  }
+
+  function openCopyDialog(text) {
+    if (els.dialog && typeof els.dialog.showModal === 'function') {
+      els.dialogText.value = text;
+      try { els.dialog.showModal(); } catch (e) { els.dialog.setAttribute('open', ''); }
+      try {
+        els.dialogText.focus();
+        els.dialogText.select();
+        els.dialogText.setSelectionRange(0, text.length);
+      } catch (e) {}
+    } else {
+      try {
+        els.brief.focus();
+        els.brief.select();
+        els.brief.setSelectionRange(0, text.length);
+      } catch (e) {}
+      toast('已选中交接单全文，按 Ctrl+C 复制。');
+    }
+  }
+
+  function legacyCopy(text) {
+    var ok = false;
+    try {
+      els.brief.focus();
+      els.brief.select();
+      els.brief.setSelectionRange(0, text.length);
+      ok = document.execCommand('copy');
+    } catch (e) { ok = false; }
+    if (ok) {
+      toast('已复制 ' + text.length + ' 字。去新对话里粘贴吧。');
+      return;
+    }
+    openCopyDialog(text);
+  }
+
+  function doCopy() {
+    var text = els.brief.value;
+    if (!text) {
+      toast('先在第 3 步点「生成交接单」。');
+      scrollTo($('step3'));
+      return;
+    }
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      navigator.clipboard.writeText(text).then(function () {
+        toast('已复制 ' + text.length + ' 字。去新对话里粘贴吧。');
+      }, function () {
+        legacyCopy(text);
+      });
+    } else {
+      legacyCopy(text);
+    }
+  }
+
+  /* ---------- 事件绑定 ---------- */
+
+  els.raw.addEventListener('input', syncCharCount);
+  els.raw.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      e.preventDefault();
+      doExtract();
+    }
+  });
+  els.btnExtract.addEventListener('click', doExtract);
+  els.btnSample.addEventListener('click', function () {
+    els.raw.value = H.SAMPLE;
+    syncCharCount();
+    doExtract();
+  });
+  els.btnClear.addEventListener('click', function () {
+    els.raw.value = '';
+    syncCharCount();
+    state.candidates = [];
+    state.selected = {};
+    state.stats = null;
+    state.brief = '';
+    state.stale = false;
+    els.extractNote.textContent = DEFAULT_NOTE;
+    showEmptyCandidates(DEFAULT_EMPTY);
+    for (var i = 0; i < KIND_ORDER.length; i++) fieldEls[KIND_ORDER[i]].value = '';
+    autoGrowFields();
+    els.brief.value = '';
+    els.brief.scrollTop = 0;
+    els.briefCount.textContent = '';
+    els.stale.hidden = true;
+    els.auditSum.textContent = '';
+    els.audit.textContent = '';
+    els.audit.appendChild(el('li', 'audit-empty', DEFAULT_AUDIT));
+    try { els.raw.focus(); } catch (e) {}
+    toast('已清空。贴一段新的对话，或者点「填入示例对话」。');
+  });
+
+  els.btnAll.addEventListener('click', function () { setAll(true); });
+  els.btnNone.addEventListener('click', function () { setAll(false); });
+  els.btnFill.addEventListener('click', doFill);
+  els.btnBuild.addEventListener('click', doBuild);
+  els.btnCopy.addEventListener('click', doCopy);
+
+  for (var f = 0; f < KIND_ORDER.length; f++) {
+    fieldEls[KIND_ORDER[f]].addEventListener('input', function () { markStale(); autoGrowFields(); });
+  }
+  window.addEventListener('resize', autoGrowFields);
+
+  if (els.dialogClose) {
+    els.dialogClose.addEventListener('click', function () {
+      try { els.dialog.close(); } catch (e) { els.dialog.removeAttribute('open'); }
+    });
+  }
+  if (els.dialogSelect) {
+    els.dialogSelect.addEventListener('click', function () {
+      try {
+        els.dialogText.focus();
+        els.dialogText.select();
+        els.dialogText.setSelectionRange(0, els.dialogText.value.length);
+      } catch (e) {}
+      toast('已全选，按 Ctrl+C（Mac 用 ⌘+C）复制。');
+    });
+  }
+  if (els.dialog && els.dialog.addEventListener) {
+    els.dialog.addEventListener('click', function (e) {
+      if (e.target === els.dialog) {
+        try { els.dialog.close(); } catch (err) { els.dialog.removeAttribute('open'); }
+      }
+    });
+  }
+
+  syncCharCount();
+  autoGrowFields();
+})();
+</script>
+</body>
+</html>

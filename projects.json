@@ -1,6 +1,30 @@
 {
-  "updatedAt": "2026-12-22T18:24:16+08:00",
+  "updatedAt": "2026-12-23T18:23:37+08:00",
   "projects": [
+    {
+      "date": "2026-12-23",
+      "title": "对话交接台",
+      "slug": "2026-12-23-chat-handoff-desk",
+      "kind": "small",
+      "theme": "AI 上下文与提示词工具",
+      "audience": "要换新对话继续干活、不想从头复述的中文聊天 AI 用户",
+      "category": "context",
+      "summary": "把旧对话整段贴进来，按字面摘出带原言行号、说话人和线索词的五类候选（目标 / 已定 / 约束 / 未决 / 下一步），勾选修改后生成一张带四条交接规则和空栏自检、可直接贴给新对话的交接单；不调模型、不上传。",
+      "before": "换新对话要么从头再讲一遍，要么让旧 AI 再总结一轮——可能漏掉约束或把未决写成已定；自己翻旧记录手抄，又容易漏掉后来改口的要求。",
+      "after": "贴入旧对话点「摘出候选」，看到每条候选出自第几行、谁说的、凭哪个词挑出；勾掉不像的、改两句，点「生成交接单」，10 秒内复制一张带交接规则、五项自检和占位字样检查的交接单。",
+      "hasPage": true,
+      "path": "projects/2026-12-23-chat-handoff-desk/",
+      "url": "projects/2026-12-23-chat-handoff-desk/",
+      "repoUrl": "https://github.com/liuyi-07/daily-builds/tree/main/projects/2026-12-23-chat-handoff-desk/",
+      "tags": [
+        "ai",
+        "context",
+        "handoff",
+        "prompting",
+        "chinese",
+        "local-first"
+      ]
+    },
     {
       "date": "2026-12-22",
       "title": "提示词对撞台",
