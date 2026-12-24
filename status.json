@@ -1,19 +1,19 @@
 {
   "state": "running",
-  "stage": "research",
+  "stage": "build",
   "date": "2026-12-24",
   "kind": "small",
   "theme": "AI 上下文与提示词工具",
-  "message": "调研：表格/CSV 投喂 AI 前的字段确认单，是否已有成熟方案",
-  "project": null,
+  "message": "定题：表格预检台——把要交给 AI 的表格先体检，生成一张先问口径再分析的确认单",
+  "project": "projects/2026-12-24-table-preflight/",
   "startedAt": "2026-12-24T18:10:15+08:00",
-  "updatedAt": "2026-12-24T18:10:36+08:00",
+  "updatedAt": "2026-12-24T18:12:22+08:00",
   "budget": {
     "capCny": 3,
-    "spentCny": 0.017526,
-    "remainingCny": 2.982474,
+    "spentCny": 0.102441,
+    "remainingCny": 2.897559,
     "status": "OK",
     "pricingPhase": "offPeak",
-    "checkedAt": "2026-12-24 18:10 +08"
+    "checkedAt": "2026-12-24 18:12 +08"
   }
 }
