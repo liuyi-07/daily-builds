@@ -1,17 +1,17 @@
 {
-  "state": "running",
-  "stage": "publish",
+  "state": "shipped",
+  "stage": "done",
   "date": "2026-12-24",
   "kind": "small",
   "theme": "AI 上下文与提示词工具",
-  "message": "发布：写入作品索引与日志，推送到 origin main",
+  "message": "已发布：表格预检台——先体检字段口径，再交给 AI 分析",
   "project": "projects/2026-12-24-table-preflight/",
   "startedAt": "2026-12-24T18:10:15+08:00",
-  "updatedAt": "2026-12-24T18:22:00+08:00",
+  "updatedAt": "2026-12-24T18:22:12+08:00",
   "budget": {
     "capCny": 3,
-    "spentCny": 0.926889,
-    "remainingCny": 2.073111,
+    "spentCny": 0.934031,
+    "remainingCny": 2.065969,
     "status": "OK",
     "pricingPhase": "offPeak",
     "checkedAt": "2026-12-24 18:22 +08"
