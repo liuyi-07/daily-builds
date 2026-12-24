@@ -1,0 +1,681 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>表格预检台 · 先体检字段，再交给 AI 分析</title>
+<meta name="description" content="把要贴给聊天 AI 的 Excel / CSV 表格先过一遍：逐列看清类型、空白、重复和可疑点，填上你知道的口径，生成一张让 AI 先复述、先提问、再分析的《表格口径确认单》。全程离线。">
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --paper: #f2ede1;
+    --paper-2: #f8f3e8;
+    --card: #fffdf7;
+    --ink: #22201c;
+    --muted: #6b6559;
+    --line: #d6ccb8;
+    --line-2: #e8e1d2;
+    --accent: #0e5952;
+    --accent-2: #e2eeea;
+    --warn: #8f4717;
+    --warn-2: #f9ecd9;
+    --red: #a63a2b;
+    --mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", "Roboto Mono", Consolas, "Courier New", monospace;
+    --serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; scroll-behavior: auto; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    font: 16px/1.7 var(--sans);
+    background-color: var(--paper);
+    background-image: radial-gradient(rgba(34, 32, 28, .07) 1px, transparent 1.2px);
+    background-size: 22px 22px;
+  }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  .page { max-width: 1080px; margin: 0 auto; padding: 0 26px 54px; }
+
+  /* ============ 报头 ============ */
+  .masthead { padding-top: 32px; }
+  .topline {
+    display: flex; flex-wrap: wrap; gap: 4px 22px;
+    padding-bottom: 12px; border-bottom: 1px solid var(--ink);
+    font: 700 11.5px/1.6 var(--mono); letter-spacing: .13em; color: var(--muted);
+  }
+  .topline span:first-child { color: var(--ink); }
+  .title-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 22px; padding: 34px 0 18px; }
+  .kicker { margin: 0 0 12px; font: 700 12.5px/1.5 var(--mono); letter-spacing: .2em; color: var(--red); }
+  h1 {
+    margin: 0 0 18px;
+    font-family: var(--serif); font-weight: 900;
+    font-size: clamp(42px, 10.8vw, 88px); line-height: 1.04; letter-spacing: .03em;
+  }
+  .lede { margin: 0; max-width: 660px; color: #3d382f; font-size: 16.5px; line-height: 1.88; }
+  .stamp {
+    flex: none; margin-top: 44px; padding: 10px 14px 8px;
+    border: 2.5px solid var(--red); border-radius: 8px;
+    color: var(--red); background: rgba(255, 253, 247, .55);
+    font-family: var(--serif); font-weight: 900; font-size: 25px; line-height: 1.18;
+    letter-spacing: .14em; text-align: center; white-space: nowrap;
+    transform: rotate(3deg);
+    box-shadow: inset 0 0 0 2px rgba(166, 58, 43, .12);
+  }
+  .stamp small {
+    display: block; margin-top: 6px; padding-top: 5px; border-top: 1px solid currentColor;
+    font: 700 10px/1.6 var(--mono); letter-spacing: .08em;
+  }
+  .route {
+    display: flex; flex-wrap: wrap; gap: 6px 0;
+    margin: 0 0 20px; padding: 13px 0 0; border-top: 1px solid var(--line);
+    list-style: none; font: 700 12.5px/1.5 var(--mono); letter-spacing: .09em; color: var(--muted);
+  }
+  .route li { display: flex; align-items: center; gap: 8px; }
+  .route li:not(:last-child)::after { content: "→"; margin: 0 14px; color: #b5aa96; font-weight: 400; }
+
+  /* ============ 卡片 ============ */
+  .card {
+    position: relative; margin: 0 0 20px; padding: 28px 30px 30px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+    box-shadow: 0 1px 0 #fff inset, 0 20px 44px -34px rgba(40, 30, 10, .42);
+  }
+  .card-head { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 18px; }
+  .stepno {
+    flex: none; width: 44px; height: 44px; border-radius: 50%;
+    background: var(--ink); color: #f6f0e2;
+    font: 700 13px/44px var(--mono); text-align: center; letter-spacing: .03em;
+  }
+  .card-head h2 { margin: 0 0 4px; font-family: var(--serif); font-size: 25px; font-weight: 800; line-height: 1.32; letter-spacing: .02em; }
+  .card-head p { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.72; }
+
+  /* ============ 01 输入 ============ */
+  #table-input {
+    display: block; width: 100%; min-height: 248px; padding: 14px 16px; resize: vertical;
+    border: 1px solid #cdc2aa; border-radius: 10px; background: #fffefb; color: var(--ink);
+    font: 13.5px/1.78 var(--mono); tab-size: 4; white-space: pre; overflow-x: auto;
+    box-shadow: inset 0 1px 4px rgba(50, 40, 20, .06);
+  }
+  #table-input::placeholder { color: #a69c88; }
+  .input-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 10px 2px 0; font-size: 13px; color: var(--muted); }
+  #table-count { font: 700 12.5px/1.5 var(--mono); color: var(--ink); }
+  .check { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; user-select: none; }
+  .check input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+  .input-foot .hint { margin-left: auto; font-size: 12px; color: #8b8271; }
+  .input-error { margin: 12px 0 0; padding: 10px 14px; border: 1px solid #e3b3a7; border-radius: 8px; background: #fbeae4; color: #7b2a1a; font-size: 13.5px; }
+
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; }
+  .btn {
+    appearance: none; -webkit-appearance: none;
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 44px; padding: 11px 20px;
+    border: 1px solid #c6bca5; border-radius: 999px; background: #fbf7ec; color: var(--ink);
+    font: 600 14.5px/1.2 var(--sans); cursor: pointer;
+    transition: background .15s ease, border-color .15s ease, transform .06s ease;
+  }
+  .btn:hover { background: #fff; border-color: var(--ink); }
+  .btn:active { transform: translateY(1px); }
+  .btn.primary { background: var(--ink); border-color: var(--ink); color: #fbf6e8; padding-left: 24px; padding-right: 24px; }
+  .btn.primary:hover { background: #37332c; border-color: #37332c; }
+  .btn.accent { background: var(--accent); border-color: var(--accent); color: #f7f3e6; padding-left: 24px; padding-right: 24px; }
+  .btn.accent:hover { background: #0b4943; border-color: #0b4943; }
+  .btn.ghost { background: transparent; border-color: transparent; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; font-weight: 500; }
+  .btn.ghost:hover { color: var(--ink); background: transparent; border-color: transparent; }
+  .btn:focus-visible, input:focus-visible, textarea:focus-visible, pre:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; }
+
+  .stale-note { margin: 0 0 16px; padding: 10px 15px; border: 1px solid #e4c58f; border-radius: 9px; background: #fbf0da; color: #6c4312; font-size: 13.5px; line-height: 1.7; }
+
+  /* ============ 02 体检 ============ */
+  .summary { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+  .chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 6px 11px; border: 1px solid var(--line); border-radius: 8px; background: #faf5e9; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+  .chip b { font: 700 13.5px/1.2 var(--mono); color: var(--ink); }
+  .warnings { margin: 0 0 16px; padding: 12px 16px 12px; border: 1px solid #e8cda6; border-radius: 10px; background: var(--warn-2); }
+  .warnings h3 { margin: 0 0 5px; font-size: 13px; color: var(--warn); letter-spacing: .02em; }
+  .warnings ul { margin: 0; padding-left: 18px; font-size: 13.5px; line-height: 1.75; color: #5f3d17; }
+  .warnings li + li { margin-top: 3px; }
+
+  .field-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px; }
+  .field {
+    min-width: 0; display: flex; flex-direction: column; gap: 9px;
+    padding: 14px 15px 15px; border: 1px solid var(--line-2); border-radius: 12px; background: #fffef9;
+  }
+  .field-top { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 8px; min-width: 0; }
+  .idx { font: 700 11px/1.4 var(--mono); color: #968b76; letter-spacing: .02em; }
+  .fname { flex: 1 1 auto; min-width: 0; margin-right: auto; font-size: 15.5px; font-weight: 700; line-height: 1.45; word-break: break-all; }
+  .ftype { flex: none; padding: 5px 8px; border: 1px solid transparent; border-radius: 999px; font-size: 11.5px; font-weight: 600; line-height: 1; white-space: nowrap; }
+  .ftype.t-int, .ftype.t-dec { background: #e3efe9; border-color: #c3dcd3; color: #0c534a; }
+  .ftype.t-date { background: #e9ecf8; border-color: #ccd3ee; color: #38478c; }
+  .ftype.t-text { background: #f3eee3; border-color: #dfd6c3; color: #5d543f; }
+  .ftype.t-bool { background: #efe9f7; border-color: #d9cdea; color: #594185; }
+  .ftype.t-mixed { background: #fbe8db; border-color: #ebc5a8; color: #8a4313; }
+  .ftype.t-empty { background: #f1eeea; border-color: #ddd8cf; color: #7a746a; }
+  .fstats { margin: 0; font-size: 12.5px; line-height: 1.7; color: var(--muted); overflow-wrap: anywhere; }
+  .fstats .fvals { color: #887d69; }
+  .fflags { display: flex; flex-direction: column; gap: 5px; }
+  .flag { padding: 6px 9px; border-left: 3px solid #c37a35; border-radius: 7px; background: #fbf1e2; color: #6b431b; font-size: 12px; line-height: 1.58; overflow-wrap: anywhere; }
+  .flabel { display: flex; flex-direction: column; gap: 5px; margin-top: auto; padding-top: 2px; font-size: 11.5px; line-height: 1.5; color: #8b8170; letter-spacing: .02em; }
+  .flabel input, #dataset-input, #goal-input {
+    width: 100%; margin: 0; border: 1px solid #d4cab5; border-radius: 8px; background: #fff; color: var(--ink);
+    font: 13px/1.55 var(--sans);
+  }
+  .flabel input { padding: 9px 10px; }
+  .flabel input::placeholder, #dataset-input::placeholder, #goal-input::placeholder { color: #a9a08e; }
+
+  /* ============ 03 确认单 ============ */
+  .sheet-inputs { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 12px; margin-bottom: 16px; align-items: start; }
+  .field-block { min-width: 0; }
+  .field-block label { display: block; margin-bottom: 6px; font: 700 11.5px/1.5 var(--mono); letter-spacing: .07em; color: #8b8170; }
+  .field-block input, .field-block textarea { display: block; padding: 10px 12px; font-size: 14px; line-height: 1.6; }
+  .field-block textarea { resize: vertical; min-height: 70px; height: 70px; }
+  .sheet-out {
+    margin: 0; padding: 20px 22px; border: 1px solid #bcc9bd; border-radius: 10px;
+    background: #fcfdf9; color: #242821;
+    font: 13.5px/1.9 var(--sans); white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word;
+    box-shadow: inset 0 0 0 3px rgba(14, 89, 82, .045);
+  }
+  .sheet-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 14px; }
+  #sheet-count { font: 700 12.5px/1.5 var(--mono); color: var(--muted); }
+  .sheet-foot .note { margin-left: auto; font-size: 12.5px; color: #8b8170; }
+
+  /* ============ 弹窗、提示、页脚 ============ */
+  dialog#copy-dialog {
+    width: min(680px, calc(100vw - 28px)); max-height: calc(100vh - 28px);
+    padding: 22px 22px 20px; border: 1px solid var(--line); border-radius: 14px;
+    background: var(--card); color: var(--ink);
+    box-shadow: 0 30px 70px -20px rgba(20, 15, 5, .45);
+  }
+  dialog#copy-dialog::backdrop { background: rgba(28, 24, 17, .45); }
+  dialog#copy-dialog h3 { margin: 0 0 6px; font-family: var(--serif); font-size: 21px; line-height: 1.4; }
+  dialog#copy-dialog p { margin: 0 0 12px; color: var(--muted); font-size: 13.5px; line-height: 1.7; }
+  kbd { display: inline-block; padding: 1px 6px; border: 1px solid #cfc5ae; border-bottom-width: 2px; border-radius: 5px; background: #fffef9; font: 600 11.5px/1.5 var(--mono); color: var(--ink); }
+  #dialog-text {
+    display: block; width: 100%; height: min(260px, 40vh); resize: vertical; margin: 0; padding: 10px 12px;
+    border: 1px solid #cdc2aa; border-radius: 8px; background: #fffefb; color: var(--ink);
+    font: 12.5px/1.7 var(--mono);
+  }
+  .dialog-actions { margin-top: 12px; }
+  .toast {
+    position: fixed; left: 50%; bottom: 26px; z-index: 50;
+    max-width: calc(100vw - 32px); padding: 11px 18px; border-radius: 999px;
+    background: #22201c; color: #f8f3e5; font-size: 13px; line-height: 1.5; text-align: center;
+    opacity: 0; pointer-events: none; transform: translate(-50%, 14px);
+    transition: opacity .2s ease, transform .2s ease;
+    box-shadow: 0 14px 30px -12px rgba(0, 0, 0, .5);
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .page-foot { margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--line); color: #79715f; font-size: 12.5px; line-height: 1.9; }
+  .page-foot p { margin: 0 0 3px; }
+  .page-foot b { color: #4c4538; }
+
+  @media (max-width: 760px) {
+    .page { padding: 0 14px 44px; }
+    .masthead { padding-top: 20px; }
+    .title-row { padding: 24px 0 14px; gap: 12px; }
+    .stamp { margin-top: 30px; padding: 7px 9px 6px; font-size: 19px; }
+    .stamp small { font-size: 9px; }
+    .lede { font-size: 15px; line-height: 1.82; }
+    .route li:not(:last-child)::after { margin: 0 8px; }
+    .card { padding: 20px 15px 22px; margin-bottom: 16px; border-radius: 14px; }
+    .card-head { gap: 11px; margin-bottom: 14px; }
+    .stepno { width: 36px; height: 36px; font-size: 12px; line-height: 36px; }
+    .card-head h2 { font-size: 21px; }
+    .card-head p { font-size: 13px; }
+    #table-input { min-height: 204px; padding: 12px; font-size: 12.5px; }
+    .input-foot .hint { margin-left: 0; width: 100%; }
+    .actions .btn { padding: 11px 17px; font-size: 14px; }
+    .sheet-inputs { grid-template-columns: minmax(0, 1fr); }
+    .sheet-out { padding: 14px 13px; font-size: 12.5px; line-height: 1.86; }
+    .sheet-foot .note { margin-left: 0; width: 100%; }
+  }
+  @media (max-width: 370px) {
+    .stamp { display: none; }
+    .topline { gap: 2px 12px; font-size: 10.5px; letter-spacing: .08em; }
+    .route { font-size: 11.5px; }
+    .route li:not(:last-child)::after { margin: 0 6px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="masthead">
+    <div class="topline">
+      <span>DAILY-BUILDS</span>
+      <span>2026-12-24 · 今日小项目</span>
+      <span>离线 · 零依赖</span>
+    </div>
+    <div class="title-row">
+      <div>
+        <p class="kicker">先体检，再交给 AI 分析</p>
+        <h1>表格预检台</h1>
+        <p class="lede">把要从 Excel / CSV 贴给聊天 AI 的表格先过一遍：逐列看清类型、空白、枚举和可疑点，填上你知道的口径，生成一张《表格口径确认单》——让 AI 先复述、先提问，等你确认后再开始算。</p>
+      </div>
+      <div class="stamp" aria-hidden="true">预检<small>No. 1224<br>每日一页</small></div>
+    </div>
+    <ol class="route" aria-label="使用步骤">
+      <li>01 贴表格</li>
+      <li>02 看体检</li>
+      <li>03 发确认单</li>
+    </ol>
+  </header>
+
+  <main>
+    <section class="card" aria-labelledby="h-input">
+      <div class="card-head">
+        <span class="stepno" aria-hidden="true">01</span>
+        <div>
+          <h2 id="h-input">贴一张要交给 AI 的表格</h2>
+          <p>从 Excel 直接复制整块（含表头）粘贴即可；逗号、Tab、分号、竖线分隔的 CSV 也能认。贴进来的字只留在这个页面里。</p>
+        </div>
+      </div>
+      <label class="sr-only" for="table-input">表格文字</label>
+      <textarea id="table-input" spellcheck="false" autocomplete="off" wrap="off" placeholder="在这里粘贴表格文字……&#10;第一行是表头，Tab 或逗号分隔。&#10;没有现成的表？点下面「填入示例表格」。"></textarea>
+      <div class="input-foot">
+        <span id="table-count">0 字</span>
+        <label class="check"><input type="checkbox" id="header-toggle" checked> 第一行是表头</label>
+        <span class="hint">只在本机处理 · 不上传 · 不调用模型</span>
+      </div>
+      <p id="input-error" class="input-error" role="alert" hidden></p>
+      <div class="actions">
+        <button class="btn primary" id="run-btn" type="button">开始体检 →</button>
+        <button class="btn" id="sample-btn" type="button">填入示例表格</button>
+        <button class="btn ghost" id="clear-btn" type="button">清空重来</button>
+      </div>
+    </section>
+
+    <p id="stale-note" class="stale-note" role="status" hidden>表格文字或表头设置改过了，下面还是上一版体检。点上面的「开始体检 →」更新。</p>
+
+    <section class="card" id="step-profile" aria-labelledby="h-profile" hidden>
+      <div class="card-head">
+        <span class="stepno" aria-hidden="true">02</span>
+        <div>
+          <h2 id="h-profile">看体检，再补一句口径</h2>
+          <p>下面的数字都是从你贴的字面直接算的。「含义」一栏，你知道就填、不知道就空着——空着的，AI 必须先问，不许猜。</p>
+        </div>
+      </div>
+      <div id="profile-summary" class="summary"></div>
+      <div id="warning-list" class="warnings" hidden></div>
+      <div id="field-grid" class="field-grid"></div>
+    </section>
+
+    <section class="card" id="step-sheet" aria-labelledby="h-sheet" hidden>
+      <div class="card-head">
+        <span class="stepno" aria-hidden="true">03</span>
+        <div>
+          <h2 id="h-sheet">带上这张确认单，再开始分析</h2>
+          <p>把确认单和表格一起发给 AI（先贴确认单，再贴表格）。它会先复述口径、逐条问你；你回复「口径确认」之后，它才开始算。</p>
+        </div>
+      </div>
+      <div class="sheet-inputs">
+        <div class="field-block">
+          <label for="dataset-input">这张表叫什么（可留空）</label>
+          <input id="dataset-input" type="text" autocomplete="off" placeholder="例如：3 月订单明细">
+        </div>
+        <div class="field-block">
+          <label for="goal-input">这次想分析什么（可留空，让 AI 先问）</label>
+          <textarea id="goal-input" rows="2" placeholder="例如：各渠道的有效订单金额是多少？"></textarea>
+        </div>
+      </div>
+      <pre id="sheet-out" class="sheet-out" tabindex="0" aria-label="生成的表格口径确认单"></pre>
+      <div class="sheet-foot">
+        <button class="btn accent" id="copy-btn" type="button">复制确认单</button>
+        <span id="sheet-count">0 字</span>
+        <span class="note">不改你的表，只是把该先问清的事摆到台面上。</span>
+      </div>
+    </section>
+  </main>
+
+  <footer class="page-foot">
+    <p><b>表格预检台</b> · 一个页面做一件事：把「贴给 AI 之前，这张表的字段、空白、枚举到底是什么」摆到台面上。口径由你定，AI 先问再算。</p>
+    <p>全程离线：没有接口、没有埋点、没有第三方脚本；贴入的内容只留在当前页面，刷新或关掉就没了。</p>
+  </footer>
+</div>
+
+<dialog id="copy-dialog" aria-labelledby="dialog-title">
+  <h3 id="dialog-title">浏览器没让自动复制</h3>
+  <p>确认单就在下面：点「全选」，再按 <kbd>Ctrl</kbd> + <kbd>C</kbd>（Mac 上按 <kbd>⌘</kbd> + <kbd>C</kbd>）复制，然后贴给 AI。</p>
+  <textarea id="dialog-text" readonly spellcheck="false" aria-label="确认单文本"></textarea>
+  <div class="actions dialog-actions">
+    <button class="btn primary" id="dialog-all" type="button">全选</button>
+    <button class="btn" id="dialog-close" type="button">关掉</button>
+  </div>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="engine.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var E = window.TablePreflight;
+  function $(id) { return document.getElementById(id); }
+
+  var input = $('table-input'), tableCount = $('table-count'), headerToggle = $('header-toggle');
+  var runBtn = $('run-btn'), sampleBtn = $('sample-btn'), clearBtn = $('clear-btn'), inputError = $('input-error');
+  var stepProfile = $('step-profile'), stepSheet = $('step-sheet'), staleNote = $('stale-note');
+  var summaryEl = $('profile-summary'), warningEl = $('warning-list'), gridEl = $('field-grid');
+  var datasetInput = $('dataset-input'), goalInput = $('goal-input'), sheetOut = $('sheet-out'), sheetCount = $('sheet-count');
+  var copyBtn = $('copy-btn'), toastEl = $('toast');
+  var copyDialog = $('copy-dialog'), dialogText = $('dialog-text'), dialogAll = $('dialog-all'), dialogClose = $('dialog-close');
+
+  var state = { profile: null, source: null, headerAtRun: true, meanings: [] };
+  var filledChipVal = null;
+  var sampleDefaults = { dataset: null, goal: null };
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = text;
+    return n;
+  }
+  function fmtN(n) { return typeof n === 'number' && isFinite(n) ? String(Math.round(n * 1e6) / 1e6) : '—'; }
+  function fmtPct(p) { return (Math.round(p * 10) / 10) + '%'; }
+  function clipUi(v, n) {
+    var s = String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
+    return s.length > n ? s.slice(0, n) + '…' : s;
+  }
+
+  var toastTimer = null;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 3600);
+  }
+
+  function updateCount() {
+    tableCount.textContent = input.value.length.toLocaleString('zh-CN') + ' 字';
+  }
+  function checkStale() {
+    staleNote.hidden = !(state.profile && (input.value !== state.source || headerToggle.checked !== state.headerAtRun));
+  }
+  function updateFilled() {
+    if (!filledChipVal || !state.profile) return;
+    var n = 0;
+    state.meanings.forEach(function (m) { if (m && m.trim()) n++; });
+    filledChipVal.textContent = n + ' / ' + state.profile.columns.length;
+  }
+  function updateSheet() {
+    if (!state.profile) return;
+    var text = E.buildSheet(state.profile, {
+      datasetName: datasetInput.value,
+      goal: goalInput.value,
+      meanings: state.meanings
+    });
+    sheetOut.textContent = text;
+    sheetCount.textContent = text.length.toLocaleString('zh-CN') + ' 字';
+  }
+
+  function fieldFacts(col) {
+    var parts = [];
+    parts.push('缺失 ' + col.missing + (col.missing ? '（' + fmtPct(col.missingPct) + '）' : ''));
+    parts.push('去重 ' + col.distinct);
+    if (col.type === 'int' || col.type === 'dec') {
+      if (col.distinct > 1) parts.push('范围 ' + fmtN(col.min) + '–' + fmtN(col.max) + ' · 均值 ' + fmtN(col.mean));
+      else if (col.distinct === 1) parts.push('取值 ' + clipUi(col.top[0].value, 16) + '×' + col.top[0].count);
+    } else if (col.type === 'date') {
+      if (col.dateMin !== null) parts.push('最早 ' + clipUi(col.dateMin, 16) + ' · 最晚 ' + clipUi(col.dateMax, 16));
+    }
+    return parts.join(' · ');
+  }
+  function valuesLine(col) {
+    if (col.type === 'empty') return '整列没有字面值';
+    var vals = col.top.slice(0, 4).map(function (t) { return clipUi(t.value, 16) + '×' + t.count; }).join('、');
+    if (col.distinct > 4) vals += ' …（共 ' + col.distinct + ' 种）';
+    return (col.type === 'text' || col.type === 'mixed' || col.type === 'bool' ? '字面值：' : '取值：') + vals;
+  }
+
+  function renderProfile(p) {
+    summaryEl.textContent = '';
+    warningEl.textContent = '';
+    gridEl.textContent = '';
+    filledChipVal = null;
+
+    var flagged = p.columns.filter(function (c) { return c.flags.length > 0; }).length;
+    function chip(label, value) {
+      var c = el('span', 'chip');
+      c.appendChild(el('span', '', label));
+      var b = el('b', '', value);
+      c.appendChild(b);
+      summaryEl.appendChild(c);
+      return b;
+    }
+    chip('数据行', String(p.meta.rows));
+    chip('列', String(p.meta.columns));
+    chip('分隔符', p.meta.delimiterLabel);
+    chip('有疑点列', String(flagged));
+    filledChipVal = chip('已填含义', '0 / ' + p.columns.length);
+
+    if (p.meta.warnings.length) {
+      warningEl.hidden = false;
+      warningEl.appendChild(el('h3', '', '贴入时的小状况'));
+      var ul = el('ul');
+      p.meta.warnings.forEach(function (w) { ul.appendChild(el('li', '', w)); });
+      warningEl.appendChild(ul);
+    } else {
+      warningEl.hidden = true;
+    }
+
+    p.columns.forEach(function (col) {
+      var card = el('article', 'field');
+      var top = el('div', 'field-top');
+      top.appendChild(el('span', 'idx', '#' + String(col.index).padStart(2, '0')));
+      var nameEl = el('span', 'fname', col.name);
+      nameEl.title = col.name;
+      top.appendChild(nameEl);
+      top.appendChild(el('span', 'ftype t-' + col.type, col.leadingZero ? col.typeLabel + ' · 编号' : col.typeLabel));
+      card.appendChild(top);
+
+      var stats = el('p', 'fstats');
+      stats.appendChild(el('span', '', fieldFacts(col)));
+      stats.appendChild(document.createElement('br'));
+      stats.appendChild(el('span', 'fvals', valuesLine(col)));
+      card.appendChild(stats);
+
+      if (col.flags.length) {
+        var fw = el('div', 'fflags');
+        col.flags.forEach(function (f) {
+          var s = el('span', 'flag', f.text);
+          s.setAttribute('data-code', f.code);
+          fw.appendChild(s);
+        });
+        card.appendChild(fw);
+      }
+
+      var lab = el('label', 'flabel');
+      lab.appendChild(el('span', '', '我知道的这列含义 / 单位 / 口径'));
+      var inp = el('input');
+      inp.type = 'text';
+      inp.autocomplete = 'off';
+      inp.spellcheck = false;
+      inp.id = 'meaning-' + col.index;
+      inp.placeholder = '留空 → AI 必须先问，不许猜';
+      inp.setAttribute('aria-label', '第 ' + col.index + ' 列「' + col.name + '」的含义、单位或口径');
+      inp.value = state.meanings[col.index - 1] || '';
+      inp.addEventListener('input', function () {
+        state.meanings[col.index - 1] = inp.value;
+        updateFilled();
+        updateSheet();
+      });
+      lab.appendChild(inp);
+      card.appendChild(lab);
+      gridEl.appendChild(card);
+    });
+    updateFilled();
+  }
+
+  function resetOutputs() {
+    state.profile = null;
+    state.source = null;
+    state.meanings = [];
+    filledChipVal = null;
+    stepProfile.hidden = true;
+    stepSheet.hidden = true;
+    staleNote.hidden = true;
+    inputError.hidden = true;
+    inputError.textContent = '';
+    summaryEl.textContent = '';
+    warningEl.textContent = '';
+    gridEl.textContent = '';
+    sheetOut.textContent = '';
+    sheetCount.textContent = '0 字';
+  }
+
+  function run() {
+    inputError.hidden = true;
+    inputError.textContent = '';
+    var newSource = input.value;
+
+    // 换了一张表时，如果数据集名/目标还是示例带进去的默认值，就清掉，免得张冠李戴。
+    if (state.source !== null && newSource !== state.source) {
+      if (datasetInput.value === sampleDefaults.dataset) datasetInput.value = '';
+      if (goalInput.value === sampleDefaults.goal) goalInput.value = '';
+      if (!datasetInput.value) sampleDefaults.dataset = null;
+      if (!goalInput.value) sampleDefaults.goal = null;
+    }
+
+    var p = E.profileTable(newSource, { header: headerToggle.checked });
+    if (!p.ok) {
+      inputError.textContent = p.error;
+      inputError.hidden = false;
+      checkStale();
+      toast(p.error);
+      return false;
+    }
+
+    state.profile = p;
+    state.source = newSource;
+    state.headerAtRun = headerToggle.checked;
+    state.meanings = p.columns.map(function () { return ''; });
+    renderProfile(p);
+    updateSheet();
+    stepProfile.hidden = false;
+    stepSheet.hidden = false;
+    staleNote.hidden = true;
+
+    try { stepProfile.scrollIntoView({ block: 'start' }); } catch (e) {}
+    return true;
+  }
+
+  function loadSample() {
+    input.value = E.SAMPLES.table;
+    datasetInput.value = E.SAMPLES.datasetName;
+    goalInput.value = E.SAMPLES.goal;
+    sampleDefaults.dataset = datasetInput.value;
+    sampleDefaults.goal = goalInput.value;
+    headerToggle.checked = true;
+    resetOutputs();
+    updateCount();
+    run();
+    toast('示例已填好，体检也做好了。换成你自己的表，再点「开始体检」。');
+  }
+
+  function clearAll() {
+    input.value = '';
+    datasetInput.value = '';
+    goalInput.value = '';
+    headerToggle.checked = true;
+    sampleDefaults.dataset = null;
+    sampleDefaults.goal = null;
+    resetOutputs();
+    updateCount();
+    try { input.focus({ preventScroll: false }); } catch (e) { input.focus(); }
+  }
+
+  function legacyCopy(text) {
+    var prev = document.activeElement;
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '0';
+    ta.style.left = '0';
+    ta.style.width = '1px';
+    ta.style.height = '1px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    ta.remove();
+    if (prev && prev.focus) { try { prev.focus(); } catch (e) {} }
+    return ok;
+  }
+
+  function openCopyDialog(text) {
+    dialogText.value = text;
+    if (typeof copyDialog.showModal === 'function') copyDialog.showModal();
+    else copyDialog.setAttribute('open', '');
+    setTimeout(function () {
+      try { dialogText.focus(); dialogText.select(); } catch (e) {}
+    }, 40);
+  }
+
+  function copySheet() {
+    var text = sheetOut.textContent;
+    if (!text) return;
+    function done(ok) {
+      if (ok) {
+        toast('已复制 ' + text.length.toLocaleString('zh-CN') + ' 字。先把确认单发给 AI，再发表格。');
+        return;
+      }
+      openCopyDialog(text);
+      toast('浏览器没让自动复制，已打开手动复制框。');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(
+        function () { done(true); },
+        function () { done(legacyCopy(text)); }
+      );
+    } else {
+      done(legacyCopy(text));
+    }
+  }
+
+  dialogAll.addEventListener('click', function () {
+    try { dialogText.focus(); dialogText.select(); } catch (e) {}
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    toast(ok ? '已全选并复制。' : '已全选，按 Ctrl+C（Mac 上按 ⌘+C）复制。');
+  });
+  dialogClose.addEventListener('click', function () {
+    if (typeof copyDialog.close === 'function' && copyDialog.open) copyDialog.close();
+    else copyDialog.removeAttribute('open');
+  });
+  copyDialog.addEventListener('close', function () {
+    try { copyBtn.focus(); } catch (e) {}
+  });
+  copyDialog.addEventListener('click', function (e) {
+    if (e.target === copyDialog) {
+      if (typeof copyDialog.close === 'function' && copyDialog.open) copyDialog.close();
+      else copyDialog.removeAttribute('open');
+    }
+  });
+
+  input.addEventListener('input', function () {
+    updateCount();
+    if (!inputError.hidden) { inputError.hidden = true; inputError.textContent = ''; }
+    checkStale();
+  });
+  headerToggle.addEventListener('change', checkStale);
+  input.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      e.preventDefault();
+      run();
+    }
+  });
+  runBtn.addEventListener('click', run);
+  sampleBtn.addEventListener('click', loadSample);
+  clearBtn.addEventListener('click', clearAll);
+  copyBtn.addEventListener('click', copySheet);
+  datasetInput.addEventListener('input', updateSheet);
+  goalInput.addEventListener('input', updateSheet);
+
+  updateCount();
+})();
+</script>
+</body>
+</html>

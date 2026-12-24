@@ -4,7 +4,7 @@
 
 | 周期（周日至周六） | 主题 | 说明 / 切口 | 已发布 | 状态 |
 |---|---|---|---|---|
-| 2026-12-20 → 2026-12-26 | AI 上下文与提示词工具 | 把要交给 AI 的材料整理好、把要它做的事说清楚：长文分块、去噪清洗、上下文预算、提示词模板与复用、对话记录整理等；周六做旗舰整合。 | [长文共读接力](../projects/2026-12-20-longdoc-reading-relay/)、[待办验真台](../projects/2026-12-21-action-quote-checker/)、[提示词对撞台](../projects/2026-12-22-prompt-collision-checker/)、[对话交接台](../projects/2026-12-23-chat-handoff-desk/) | 进行中 |
+| 2026-12-20 → 2026-12-26 | AI 上下文与提示词工具 | 把要交给 AI 的材料整理好、把要它做的事说清楚：长文分块、去噪清洗、上下文预算、提示词模板与复用、对话记录整理等；周六做旗舰整合。 | [长文共读接力](../projects/2026-12-20-longdoc-reading-relay/)、[待办验真台](../projects/2026-12-21-action-quote-checker/)、[提示词对撞台](../projects/2026-12-22-prompt-collision-checker/)、[对话交接台](../projects/2026-12-23-chat-handoff-desk/)、[表格预检台](../projects/2026-12-24-table-preflight/) | 进行中 |
 
 ## 每周六定下一周主题时
 

@@ -1,6 +1,31 @@
 {
-  "updatedAt": "2026-12-23T18:23:37+08:00",
+  "updatedAt": "2026-12-24T18:20:44+08:00",
   "projects": [
+    {
+      "date": "2026-12-24",
+      "title": "表格预检台",
+      "slug": "2026-12-24-table-preflight",
+      "kind": "small",
+      "theme": "AI 上下文与提示词工具",
+      "audience": "把 Excel / CSV 导出的表格贴给聊天 AI 做分析、怕它猜错字段口径的中文用户",
+      "category": "context",
+      "summary": "把要交给 AI 的表格贴进来，先在本地逐列体检类型、空白、去重、常见值与疑点；补一句你知道的字段含义，生成一张带五条规矩、要求 AI 先复述口径并逐条提问、等你回复「口径确认」再算的分析前确认单；不调模型、不上传。",
+      "before": "直接把表贴给聊天 AI 问结论：列含义、单位、空值算不算 0、枚举码代表什么全靠它猜，算完才发现口径不对；或者照数据字典模板自己逐列数缺失、抄常见值。",
+      "after": "贴入表格（Excel 复制的 Tab、CSV、分号、竖线都可以）点「开始体检 →」，看逐列字面统计与疑点；在每列补一句含义 / 单位，点「复制确认单」，把它和表格一起发给 AI。AI 的第一条回复只会复述口径并列出待确认问题，等你回「口径确认」再开始分析。",
+      "hasPage": true,
+      "path": "projects/2026-12-24-table-preflight/",
+      "url": "projects/2026-12-24-table-preflight/",
+      "repoUrl": "https://github.com/liuyi-07/daily-builds/tree/main/projects/2026-12-24-table-preflight/",
+      "tags": [
+        "ai",
+        "context",
+        "csv",
+        "data-dictionary",
+        "prompting",
+        "chinese",
+        "local-first"
+      ]
+    },
     {
       "date": "2026-12-23",
       "title": "对话交接台",

@@ -1,0 +1,34 @@
+{
+  "title": "表格预检台",
+  "slug": "2026-12-24-table-preflight",
+  "kind": "small",
+  "date": "2026-12-24",
+  "theme": "AI 上下文与提示词工具",
+  "audience": "把 Excel / CSV 导出的表格贴给聊天 AI 做分析、怕它猜错字段口径的中文用户",
+  "category": "context",
+  "status": "shipped",
+  "summary": "把要交给 AI 的表格贴进来，先在本地逐列体检类型、空白、去重、常见值与疑点；补一句你知道的字段含义，生成一张带五条规矩、要求 AI 先复述口径并逐条提问、等你回复「口径确认」再算的分析前确认单；不调模型、不上传。",
+  "before": "直接把表贴给聊天 AI 问结论：列含义、单位、空值算不算 0、枚举码代表什么全靠它猜，算完才发现口径不对；或者照数据字典模板自己逐列数缺失、抄常见值。",
+  "after": "贴入表格（Excel 复制的 Tab、CSV、分号、竖线都可以）点「开始体检 →」，看逐列字面统计与疑点；在每列补一句含义 / 单位，点「复制确认单」，把它和表格一起发给 AI。AI 的第一条回复只会复述口径并列出待确认问题，等你回「口径确认」再开始分析。",
+  "howToUse": "打开 https://liuyi-07.github.io/daily-builds/projects/2026-12-24-table-preflight/ ，或直接双击项目内 index.html；无需安装、账号或网络请求。",
+  "tags": ["ai", "context", "csv", "data-dictionary", "prompting", "chinese", "local-first"],
+  "research": [
+    {
+      "name": "Local Studio · CSV Data Dictionary",
+      "url": "https://localstudio.download/tools/sheets/publish/csv-data-dictionary/",
+      "gap": "公开页面自述并实测打开 HTTP 200：离线、免上传的 CSV 数据字典生成器，对单个 UTF-8 逗号分隔 CSV 给出逐列观察类型、缺失与重复计数、示例和备注，导出 JSON 字典。英文界面，要下载 HTML/ZIP 后打开，不支持从 Excel 粘贴的 Tab/分号/竖线，不算均值、不提示日期多写法或 0-1 编码等口径疑点；输出给下一个数据导入方，不是可直接贴给聊天 AI 的中文口径确认单。"
+    },
+    {
+      "name": "AXLR data_dictionary",
+      "url": "https://axlr.underpassai.com/catalog/data_dictionary/",
+      "gap": "公开页面自述并实测打开 HTTP 200：由 AI agent 安装调用的工具，自动识别逗号/分号/Tab/竖线，逐列类型、缺失、去重、min/max/mean、模式提示，输出 JSON 字典骨架与 Markdown。英文、要安装 AXLR 或用其控制台，不是零安装网页；结果仍是待手工补全的英文数据字典，没有面向聊天 AI 的中文确认单与「先复述、逐条问、等口径确认再算」的协议。"
+    },
+    {
+      "name": "WhosBug《表格字段解释与数据字典》",
+      "url": "https://www.whosbug.com/prompts/spreadsheet-column-explainer",
+      "gap": "公开页面自述并实测打开 HTTP 200：中文提示词模板，把列名、样例行和业务背景整理成带单位、空值、来源说明的字段字典。只是一段要自己填或交给 AI 生成的模板，不解析粘贴的表、不计算缺失/均值/枚举/类型混杂，也不产出带待确认问题和行为规矩的确认单。"
+    }
+  ],
+  "verifiedBy": "2026-12-24：引擎单测 33/33 通过（node --test）；本机 Chrome headless 真实交互验收 66/66 通过（原生 CDP，0 外部请求、0 console error/未捕获异常、0 个 4xx/5xx）：示例 12 行 7 列 → 7 个字段卡、5 个疑点、8 个待确认问题 → 确认单要求 AI 先复述口径并等「口径确认」；含义编辑、改表过期提示、表头开关、XSS 文本化、带引号 CSV、真实剪贴板复制与回退弹窗、Ctrl+Enter、320–1440 px 九档无横向溢出均通过。详见项目 README。",
+  "costCny": 0
+}
