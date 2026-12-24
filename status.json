@@ -1,19 +1,19 @@
 {
   "state": "running",
-  "stage": "verify",
+  "stage": "publish",
   "date": "2026-12-24",
   "kind": "small",
   "theme": "AI 上下文与提示词工具",
-  "message": "验证：引擎 33/33、Chrome 真实交互 66/66、站点自检全过",
+  "message": "发布：写入作品索引与日志，推送到 origin main",
   "project": "projects/2026-12-24-table-preflight/",
   "startedAt": "2026-12-24T18:10:15+08:00",
-  "updatedAt": "2026-12-24T18:21:36+08:00",
+  "updatedAt": "2026-12-24T18:22:00+08:00",
   "budget": {
     "capCny": 3,
-    "spentCny": 0.896943,
-    "remainingCny": 2.103057,
+    "spentCny": 0.926889,
+    "remainingCny": 2.073111,
     "status": "OK",
     "pricingPhase": "offPeak",
-    "checkedAt": "2026-12-24 18:21 +08"
+    "checkedAt": "2026-12-24 18:22 +08"
   }
 }
