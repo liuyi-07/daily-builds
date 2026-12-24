@@ -1,19 +1,19 @@
 {
-  "state": "shipped",
-  "stage": "done",
-  "date": "2026-12-23",
+  "state": "running",
+  "stage": "start",
+  "date": "2026-12-24",
   "kind": "small",
   "theme": "AI 上下文与提示词工具",
-  "message": "已发布：对话交接台——把旧对话里定下的事交成一张新对话接得住的交接单",
-  "project": "projects/2026-12-23-chat-handoff-desk/",
-  "startedAt": "2026-12-23T18:10:20+08:00",
-  "updatedAt": "2026-12-23T18:26:58+08:00",
+  "message": "开工：AI 上下文与提示词工具，先调研再选题",
+  "project": null,
+  "startedAt": "2026-12-24T18:10:15+08:00",
+  "updatedAt": "2026-12-24T18:10:15+08:00",
   "budget": {
     "capCny": 3,
-    "spentCny": 0.997853,
-    "remainingCny": 2.002147,
+    "spentCny": 0,
+    "remainingCny": 3,
     "status": "OK",
     "pricingPhase": "offPeak",
-    "checkedAt": "2026-12-23 18:26 +08"
+    "checkedAt": "2026-12-24 18:10 +08"
   }
 }
